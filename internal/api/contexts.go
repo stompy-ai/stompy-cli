@@ -13,12 +13,15 @@ type ContextCreateRequest struct {
 	Priority   string `json:"priority,omitempty"`
 	Tags       string `json:"tags,omitempty"`
 	ForceStore bool   `json:"force_store,omitempty"`
+	// STOMPY-4100: omitted, the server inherits the previous version's class.
+	Volatility string `json:"volatility,omitempty"`
 }
 
 type ContextUpdateRequest struct {
-	Content  string `json:"content,omitempty"`
-	Priority string `json:"priority,omitempty"`
-	Tags     string `json:"tags,omitempty"`
+	Content    string `json:"content,omitempty"`
+	Priority   string `json:"priority,omitempty"`
+	Tags       string `json:"tags,omitempty"`
+	Volatility string `json:"volatility,omitempty"` // STOMPY-4100
 }
 
 type ContextResponse struct {
@@ -39,6 +42,8 @@ type ContextDetailResponse struct {
 	ContextResponse
 	Content  string           `json:"content"`
 	Versions []VersionSummary `json:"versions,omitempty"`
+	// STOMPY-4100: the declared D4/D7 class; empty when undeclared.
+	Volatility string `json:"volatility,omitempty"`
 }
 
 type VersionSummary struct {

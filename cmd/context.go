@@ -112,6 +112,7 @@ var contextLockCmd = &cobra.Command{
 		tags, _ := cmd.Flags().GetString("tags")
 		priority, _ := cmd.Flags().GetString("priority")
 		force, _ := cmd.Flags().GetBool("force")
+		volatility, _ := cmd.Flags().GetString("volatility")
 
 		req := api.ContextCreateRequest{
 			Topic:      topic,
@@ -119,6 +120,7 @@ var contextLockCmd = &cobra.Command{
 			Tags:       tags,
 			Priority:   priority,
 			ForceStore: force,
+			Volatility: volatility,
 		}
 
 		resp, err := apiClient.LockContext(project, req)
@@ -170,6 +172,9 @@ var contextRecallCmd = &cobra.Command{
 			{Key: "Topic", Value: resp.Topic},
 			{Key: "Version", Value: resp.Version},
 			{Key: "Priority", Value: resp.Priority},
+		}
+		if resp.Volatility != "" {
+			fields = append(fields, output.KeyValue{Key: "Volatility", Value: resp.Volatility})
 		}
 		if len(resp.Tags) > 0 {
 			fields = append(fields, output.KeyValue{Key: "Tags", Value: strings.Join(resp.Tags, ", ")})
@@ -296,11 +301,13 @@ var contextUpdateCmd = &cobra.Command{
 
 		priority, _ := cmd.Flags().GetString("priority")
 		tags, _ := cmd.Flags().GetString("tags")
+		volatility, _ := cmd.Flags().GetString("volatility")
 
 		req := api.ContextUpdateRequest{
-			Content:  content,
-			Priority: priority,
-			Tags:     tags,
+			Content:    content,
+			Priority:   priority,
+			Tags:       tags,
+			Volatility: volatility,
 		}
 
 		resp, err := apiClient.UpdateContext(project, topic, req)
@@ -606,6 +613,7 @@ func init() {
 	contextLockCmd.Flags().String("tags", "", "Comma-separated tags")
 	contextLockCmd.Flags().String("priority", "", "Priority: always_check, important, reference, nice_to_have")
 	contextLockCmd.Flags().Bool("force", false, "Force store even if similar content exists")
+	contextLockCmd.Flags().String("volatility", "", "How long it stays true: permanent, durable, standard, volatile, event_conditional (omitted: inherits)")
 
 	contextRecallCmd.Flags().String("version", "", "Specific version to recall")
 
@@ -624,6 +632,7 @@ func init() {
 	contextUpdateCmd.Flags().String("content", "", "New content (use @file to read from file)")
 	contextUpdateCmd.Flags().String("priority", "", "New priority")
 	contextUpdateCmd.Flags().String("tags", "", "New tags")
+	contextUpdateCmd.Flags().String("volatility", "", "How long it stays true: permanent, durable, standard, volatile, event_conditional (omitted: inherits)")
 
 	contextMoveCmd.Flags().String("to", "", "Target project name (required)")
 
