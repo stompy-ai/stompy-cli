@@ -1,8 +1,11 @@
 package cmd
 
 import (
+	"cmp"
 	"fmt"
+	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/spf13/cobra"
 	"github.com/stompy-ai/stompy-cli/internal/api"
@@ -13,33 +16,32 @@ var ticketLinkCmd = &cobra.Command{
 	Short: "Manage ticket links",
 }
 
+func linkSource(arg string) (string, int, error) {
+	project, err := getProject()
+	if err != nil {
+		return "", 0, err
+	}
+	id, err := strconv.Atoi(arg)
+	if err != nil {
+		return "", 0, fmt.Errorf("invalid ticket ID: %s", arg)
+	}
+	return project, id, nil
+}
+
 var ticketLinkAddCmd = &cobra.Command{
-	Use:   "add <ticket-id>",
-	Short: "Add a link between tickets",
-	Args:  exactArgs(1),
+	Use:     "add <ticket-id>",
+	Short:   "Link a ticket to another ticket or a context",
+	Example: "  stompy ticket link add 7 --context rules --type requires --version v1.10",
+	Args:    exactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
-		project, err := getProject()
+		project, id, err := linkSource(args[0])
 		if err != nil {
 			return err
 		}
 
-		id, err := strconv.Atoi(args[0])
+		req, err := linkRequest(cmd)
 		if err != nil {
-			return fmt.Errorf("invalid ticket ID: %s", args[0])
-		}
-
-		target, _ := cmd.Flags().GetInt("target")
-		if target == 0 {
-			return fmt.Errorf("--target is required")
-		}
-		linkType, _ := cmd.Flags().GetString("type")
-		if linkType == "" {
-			return fmt.Errorf("--type is required (blocks, parent, related, duplicate)")
-		}
-
-		req := api.LinkCreate{
-			TargetID: target,
-			LinkType: linkType,
+			return err
 		}
 
 		resp, err := apiClient.AddLink(project, id, req)
@@ -47,9 +49,56 @@ var ticketLinkAddCmd = &cobra.Command{
 			return err
 		}
 
+		if req.ContextLabel != "" {
+			if resp.Kind != "context" || resp.LinkType != req.LinkType ||
+				resp.ContextLabel != req.ContextLabel || resp.TicketID != id ||
+				resp.ContextVersion != cmp.Or(req.ContextVersion, "latest") {
+				return fmt.Errorf("server did not confirm the requested context link. Check ticket link list before retrying")
+			}
+			if format := getOutputFormat(); format == "json" || format == "yaml" {
+				fmt.Print(getFormatter().FormatRaw(resp))
+				return nil
+			}
+			fmt.Printf("Link created: #%d -[%s]-> %s@%s\n", resp.TicketID, resp.LinkType, resp.ContextLabel, resp.ContextVersion)
+			return nil
+		}
 		fmt.Printf("Link created: #%d -[%s]-> #%d\n", resp.SourceID, resp.LinkType, resp.TargetID)
 		return nil
 	},
+}
+
+func linkRequest(cmd *cobra.Command) (api.LinkCreate, error) {
+	f := cmd.Flags()
+	var req api.LinkCreate
+	if f.Changed("target") == f.Changed("context") {
+		return req, fmt.Errorf("provide exactly one of --target or --context")
+	}
+	req.LinkType, _ = f.GetString("type")
+	if f.Changed("context") {
+		req.ContextLabel, _ = f.GetString("context")
+		req.ContextVersion, _ = f.GetString("version")
+		if strings.TrimSpace(req.ContextLabel) == "" {
+			return req, fmt.Errorf("--context must be nonblank")
+		}
+		if f.Changed("version") && strings.TrimSpace(req.ContextVersion) == "" {
+			return req, fmt.Errorf("--version must be nonblank")
+		}
+		if !slices.Contains([]string{"requires", "implements", "references", "updates", "related"}, req.LinkType) {
+			return req, fmt.Errorf("invalid --type %q for --context (requires, implements, references, updates, related)", req.LinkType)
+		}
+	} else {
+		req.TargetID, _ = f.GetInt("target")
+		if req.TargetID <= 0 {
+			return req, fmt.Errorf("--target must be a positive ticket ID")
+		}
+		if f.Changed("version") {
+			return req, fmt.Errorf("--version requires --context")
+		}
+		if !slices.Contains([]string{"blocks", "parent", "related", "duplicate"}, req.LinkType) {
+			return req, fmt.Errorf("invalid --type %q for --target (blocks, parent, related, duplicate)", req.LinkType)
+		}
+	}
+	return req, nil
 }
 
 var ticketLinkListCmd = &cobra.Command{
@@ -57,14 +106,9 @@ var ticketLinkListCmd = &cobra.Command{
 	Short: "List links for a ticket",
 	Args:  exactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
-		project, err := getProject()
+		project, id, err := linkSource(args[0])
 		if err != nil {
 			return err
-		}
-
-		id, err := strconv.Atoi(args[0])
-		if err != nil {
-			return fmt.Errorf("invalid ticket ID: %s", args[0])
 		}
 
 		links, err := apiClient.ListLinks(project, id)
@@ -100,14 +144,9 @@ var ticketLinkRemoveCmd = &cobra.Command{
 	Short: "Remove a ticket link",
 	Args:  exactArgs(2),
 	RunE: func(cmd *cobra.Command, args []string) error {
-		project, err := getProject()
+		project, ticketID, err := linkSource(args[0])
 		if err != nil {
 			return err
-		}
-
-		ticketID, err := strconv.Atoi(args[0])
-		if err != nil {
-			return fmt.Errorf("invalid ticket ID: %s", args[0])
 		}
 		linkID, err := strconv.Atoi(args[1])
 		if err != nil {
@@ -124,8 +163,10 @@ var ticketLinkRemoveCmd = &cobra.Command{
 }
 
 func init() {
-	ticketLinkAddCmd.Flags().Int("target", 0, "Target ticket ID (required)")
-	ticketLinkAddCmd.Flags().String("type", "", "Link type: blocks, parent, related, duplicate (required)")
+	ticketLinkAddCmd.Flags().Int("target", 0, "Target ticket ID (instead of --context)")
+	ticketLinkAddCmd.Flags().String("context", "", "Context label (instead of --target)")
+	ticketLinkAddCmd.Flags().String("version", "", "Exact context version (default latest)")
+	ticketLinkAddCmd.Flags().String("type", "", "Ticket: blocks, parent, related, duplicate. Context: requires, implements, references, updates, related")
 
 	ticketLinkCmd.AddCommand(ticketLinkAddCmd)
 	ticketLinkCmd.AddCommand(ticketLinkListCmd)

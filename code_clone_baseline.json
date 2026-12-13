@@ -26,15 +26,6 @@
   "lines": 12,
   "tokens": 75
  },
- "cmd/ticket.go::cmd/ticket_link.go::02d18def22bd8e2c": {
-  "files": [
-   "cmd/ticket.go",
-   "cmd/ticket_link.go"
-  ],
-  "count": 2,
-  "lines": 12,
-  "tokens": 75
- },
  "cmd/ticket.go::cmd/ticket_list.go::9dd619c12611bf31": {
   "files": [
    "cmd/ticket.go",
