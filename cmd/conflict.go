@@ -176,6 +176,9 @@ var conflictResolveCmd = &cobra.Command{
 			return err
 		}
 
+		if printJSON(resp) {
+			return nil
+		}
 		fmt.Print(resolveSummary(resp, project))
 		return nil
 	},

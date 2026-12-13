@@ -72,6 +72,8 @@ stompy context lock deployment-notes --content "Production uses PostgreSQL 16 on
 
 # Recall it later
 stompy context recall deployment-notes
+# Paste the URL from context lock to recall that exact version
+stompy context recall 'https://www.stompy.ai/@alice/my_project/c/deployment-notes@1.0'
 
 # Create a ticket
 stompy ticket create --title "Add rate limiting" --type feature --priority high
@@ -200,7 +202,10 @@ cat README.md | stompy context lock readme-context
 
 ### Output Formats
 
-All list/detail commands support structured output for scripting:
+Use `-o json` for machine-readable results, including mutations and batch reads.
+For a missing context with suggestions, `context recall -o json` exits with status 1
+and writes the server's `did_you_mean` array inside the error object on stdout.
+Human-readable hints go to stderr.
 
 ```bash
 # Default table output (with colors)

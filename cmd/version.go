@@ -19,7 +19,11 @@ var versionCmd = &cobra.Command{
 	Use:   "version",
 	Short: "Print the stompy CLI version",
 	Run: func(cmd *cobra.Command, args []string) {
-		fmt.Printf("stompy-cli %s\n", Version)
+		structured := getOutputFormat() == "json"
+		fields := map[string]string{"version": Version}
+		if !structured {
+			fmt.Printf("stompy-cli %s\n", Version)
+		}
 
 		// Try to fetch API version from server
 		apiURL := resolveAPIURL()
@@ -27,7 +31,12 @@ var versionCmd = &cobra.Command{
 			c := api.NewClient(apiURL, "", Version, false)
 			// Ping health endpoint to get version headers
 			_, _, err := c.Do(http.MethodGet, "/health", nil, url.Values{})
-			if err == nil && c.APIVersion != "" {
+			if structured {
+				fields["api_url"] = apiURL
+				if err == nil {
+					fields["api_version"] = c.APIVersion
+				}
+			} else if err == nil && c.APIVersion != "" {
 				fmt.Printf("API: %s (server %s)\n", apiURL, c.APIVersion)
 			} else {
 				fmt.Printf("API: %s\n", apiURL)
@@ -35,7 +44,15 @@ var versionCmd = &cobra.Command{
 		}
 
 		// Check for newer version
-		if latest := update.CheckForUpdate(Version, config.GetConfigDir()); latest != "" {
+		latest := update.CheckForUpdate(Version, config.GetConfigDir())
+		if structured {
+			if latest != "" {
+				fields["available"] = latest
+			}
+			printJSON(fields)
+			return
+		}
+		if latest != "" {
 			fmt.Printf("%s available: %s (run %s to upgrade)\n",
 				output.Dim("Update"),
 				output.Teal(latest),

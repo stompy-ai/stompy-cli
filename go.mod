@@ -6,6 +6,7 @@ require (
 	github.com/jedib0t/go-pretty/v6 v6.7.8
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/viper v1.21.0
+	github.com/toon-format/toon-go v1.0.1
 	gopkg.in/yaml.v3 v3.0.1
 )
 

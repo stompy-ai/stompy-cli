@@ -220,6 +220,9 @@ var projectUseCmd = &cobra.Command{
 		if err := config.SetValue("default_project", args[0]); err != nil {
 			return fmt.Errorf("saving default project: %w", err)
 		}
+		if printJSON(map[string]string{"default_project": args[0]}) {
+			return nil
+		}
 		fmt.Printf("Default project set to %q\n", args[0])
 		return nil
 	},
@@ -261,6 +264,9 @@ var projectBriefCmd = &cobra.Command{
 		}
 
 		var resp ProjectBriefResponse
+		if getOutputFormat() == "json" {
+			return printToolJSON("project_brief", mcpArgs)
+		}
 		if err := mcpClient.CallToolTyped("project_brief", mcpArgs, &resp); err != nil {
 			var raw *api.NonJSONToolResult
 			if errors.As(err, &raw) {
