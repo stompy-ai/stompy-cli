@@ -141,11 +141,15 @@ func usageFields(token string) []output.KeyValue {
 	switch {
 	case usage.UnavailableReason != nil && *usage.UnavailableReason != "":
 		fields = append(fields, output.KeyValue{Key: "Units Used", Value: "unavailable (" + *usage.UnavailableReason + ")"})
-	case usage.UnitsUsed != nil && usage.Cap != nil:
-		fields = append(fields, output.KeyValue{
-			Key:   "Units Used",
-			Value: fmt.Sprintf("%d / %d", *usage.UnitsUsed, *usage.Cap),
-		})
+	case usage.UnitsUsed != nil:
+		units := usage.UnitsUsed.String()
+		if usage.Cap != nil {
+			units += fmt.Sprintf(" / %d", *usage.Cap)
+		}
+		fields = append(fields, output.KeyValue{Key: "Units Used", Value: units})
+		if w := usage.UnitWeights; w != nil {
+			fields = append(fields, output.KeyValue{Key: "Unit Weights", Value: fmt.Sprintf("context %s, document %s, ticket %s", w.Context, w.Document, w.Ticket)})
+		}
 		if usage.PeriodEnd != nil && *usage.PeriodEnd != "" {
 			fields = append(fields, output.KeyValue{Key: "Resets", Value: *usage.PeriodEnd})
 		}
