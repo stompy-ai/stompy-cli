@@ -22,7 +22,7 @@ func TestClient_GetUsage_Measured(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetUsage() error: %v", err)
 	}
-	if usage.Tier != "pro" || usage.UnitsUsed == nil || *usage.UnitsUsed != 241 || usage.Cap == nil || *usage.Cap != 300 {
+	if usage.Tier != "pro" || usage.UnitsUsed == nil || *usage.UnitsUsed != "241" || usage.Cap == nil || *usage.Cap != 300 {
 		t.Fatalf("usage = %+v", usage)
 	}
 	if usage.UnavailableReason != nil {

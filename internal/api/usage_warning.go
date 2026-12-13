@@ -15,23 +15,23 @@ import (
 // so Client.Do prints it to stderr and the decoded response struct (which has
 // no such field) leaves stdout untouched.
 //
-// The sibling carries only the numbers (used, cap, pct, resets_at,
-// upgrade_url): no tier name and no composed sentence, unlike the
-// STOMPY-1870 cap-refusal shape, whose `detail` IS the server's sentence
-// verbatim. Line() composes the CLI's own rendering from those numbers —
-// it cannot reproduce the recap's tier name or next-tier cap, which the
-// wire does not send.
+// Prefer the server's receipt, including the weights and action. The local
+// wording is for older servers that send only numbers.
 type UsageWarning struct {
-	Used       int     `json:"used"`
-	Cap        int     `json:"cap"`
-	Pct        int     `json:"pct"`
-	ResetsAt   *string `json:"resets_at"`
-	UpgradeURL *string `json:"upgrade_url"`
+	Notice     string      `json:"notice"`
+	Used       json.Number `json:"used"`
+	Cap        int         `json:"cap"`
+	Pct        int         `json:"pct"`
+	ResetsAt   *string     `json:"resets_at"`
+	UpgradeURL *string     `json:"upgrade_url"`
 }
 
-// usageWarningEnvelope decodes just the sibling out of a write response,
+// usageWarningEnvelope decodes only the billing siblings of a write response,
 // ignoring everything else the handler's payload carries.
 type usageWarningEnvelope struct {
+	Courtesy *struct {
+		Notice string `json:"notice"`
+	} `json:"courtesy"`
 	UsageWarning *UsageWarning `json:"usage_warning"`
 }
 
@@ -40,7 +40,14 @@ type usageWarningEnvelope struct {
 // (free) never has one. An upgrade_url gets an explicit action; its
 // absence on a windowed tier means "contact us" (Power has no next rung).
 func (w *UsageWarning) Line() string {
-	used := formatThousands(w.Used)
+	if w.Notice != "" {
+		return w.Notice
+	}
+	whole, fraction, hasFraction := strings.Cut(w.Used.String(), ".")
+	used := groupDigits(whole)
+	if hasFraction {
+		used += "." + fraction
+	}
 	cap := formatThousands(w.Cap)
 
 	var line string
@@ -68,10 +75,14 @@ func (w *UsageWarning) Line() string {
 // that isn't JSON, or has no sibling, is silently a no-op.
 func printUsageWarning(body []byte) {
 	var envelope usageWarningEnvelope
-	if err := json.Unmarshal(body, &envelope); err != nil || envelope.UsageWarning == nil {
+	if err := json.Unmarshal(body, &envelope); err != nil {
 		return
 	}
-	fmt.Fprintln(os.Stderr, envelope.UsageWarning.Line())
+	if envelope.Courtesy != nil && envelope.Courtesy.Notice != "" {
+		fmt.Fprintln(os.Stderr, envelope.Courtesy.Notice)
+	} else if envelope.UsageWarning != nil {
+		fmt.Fprintln(os.Stderr, envelope.UsageWarning.Line())
+	}
 }
 
 // formatResetDate renders an ISO instant as "1 Oct"; the raw string when it
@@ -86,7 +97,10 @@ func formatResetDate(iso string) string {
 
 // formatThousands renders an int with thousands separators ("1,200").
 func formatThousands(n int) string {
-	s := strconv.Itoa(n)
+	return groupDigits(strconv.Itoa(n))
+}
+
+func groupDigits(s string) string {
 	neg := strings.HasPrefix(s, "-")
 	if neg {
 		s = s[1:]

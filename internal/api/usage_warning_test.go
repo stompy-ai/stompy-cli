@@ -19,7 +19,7 @@ func strPtr(s string) *string { return &s }
 // own rendering of those numbers.
 func TestUsageWarning_Line_MonthlyWithUpgrade(t *testing.T) {
 	w := &UsageWarning{
-		Used: 241, Cap: 300, Pct: 80,
+		Used: "241", Cap: 300, Pct: 80,
 		ResetsAt:   strPtr("2026-10-01T00:00:00+00:00"),
 		UpgradeURL: strPtr("https://www.stompy.ai/dashboard/settings"),
 	}
@@ -33,7 +33,7 @@ func TestUsageWarning_Line_MonthlyWithUpgrade(t *testing.T) {
 }
 
 func TestUsageWarning_Line_LifetimeNamesArchive(t *testing.T) {
-	w := &UsageWarning{Used: 480, Cap: 500, Pct: 96}
+	w := &UsageWarning{Used: "480", Cap: 500, Pct: 96}
 	line := w.Line()
 	if !strings.HasPrefix(line, "Usage: 480 of 500 active units (lifetime allowance).") {
 		t.Fatalf("line = %q", line)
@@ -49,7 +49,7 @@ func TestUsageWarning_Line_LifetimeNamesArchive(t *testing.T) {
 func TestUsageWarning_Line_MonthlyWithNoUpgradeNamesContactUs(t *testing.T) {
 	// Power: no next rung (STOMPY-2202 NEXT_TIER), so upgrade_url is null
 	// even though the cap is windowed.
-	w := &UsageWarning{Used: 1000, Cap: 1200, Pct: 83, ResetsAt: strPtr("2026-10-01T00:00:00+00:00")}
+	w := &UsageWarning{Used: "1000", Cap: 1200, Pct: 83, ResetsAt: strPtr("2026-10-01T00:00:00+00:00")}
 	line := w.Line()
 	if !strings.Contains(line, "Contact us: support@stompy.ai") {
 		t.Fatalf("line = %q", line)
