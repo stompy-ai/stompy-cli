@@ -22,6 +22,9 @@ var configSetCmd = &cobra.Command{
 		if err := config.SetValue(args[0], args[1]); err != nil {
 			return err
 		}
+		if printJSON(map[string]string{"key": args[0], "status": "set"}) {
+			return nil
+		}
 		fmt.Printf("%s = %s\n", args[0], args[1])
 		return nil
 	},
@@ -33,6 +36,9 @@ var configGetCmd = &cobra.Command{
 	Args:  exactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		val := config.GetValue(args[0])
+		if printJSON(map[string]string{"key": args[0], "value": val}) {
+			return nil
+		}
 		if val == "" {
 			fmt.Printf("%s is not set\n", args[0])
 		} else {
@@ -53,7 +59,9 @@ var configShowCmd = &cobra.Command{
 		flattenSettings("", settings, &fields)
 
 		fmt.Print(f.FormatSingle(fields))
-		fmt.Printf("\nConfig file: %s\n", config.GetConfigPath())
+		if getOutputFormat() != "json" {
+			fmt.Printf("\nConfig file: %s\n", config.GetConfigPath())
+		}
 		return nil
 	},
 }

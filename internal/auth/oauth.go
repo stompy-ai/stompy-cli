@@ -10,6 +10,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"os"
 	"os/exec"
 	"runtime"
 	"strings"
@@ -173,20 +174,20 @@ func Login(apiURL string) (*TokenResponse, error) {
 		url.QueryEscape(state),
 	)
 
-	fmt.Println("Opening browser to authenticate...")
-	fmt.Printf("If the browser doesn't open, visit:\n  %s\n\n", authURL)
+	fmt.Fprintln(os.Stderr, "Opening browser to authenticate...")
+	fmt.Fprintf(os.Stderr, "If the browser doesn't open, visit:\n  %s\n\n", authURL)
 
 	if err := OpenBrowser(authURL); err != nil {
-		fmt.Printf("Could not open browser: %v\n", err)
+		fmt.Fprintf(os.Stderr, "Could not open browser: %v\n", err)
 	}
 
-	fmt.Print("Waiting for authentication...")
+	fmt.Fprint(os.Stderr, "Waiting for authentication...")
 	select {
 	case code := <-codeCh:
-		fmt.Println(" Done!")
+		fmt.Fprintln(os.Stderr, " Done!")
 		return ExchangeCode(apiURL, code, verifier, redirectURI)
 	case <-time.After(LoginTimeout):
-		fmt.Println(" Timed out.")
+		fmt.Fprintln(os.Stderr, " Timed out.")
 		return nil, fmt.Errorf("login timed out after %v — please try again", LoginTimeout)
 	}
 }

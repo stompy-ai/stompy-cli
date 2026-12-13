@@ -107,13 +107,18 @@ func runInit(dir, project, role, environment, purpose string, force bool) error 
 		}
 		out = append(out, "updated "+name)
 	}
+	const privacy = "Note: project handles and names written to these files are visible to anyone who can read this repo; do not commit them to a public repo if they are private."
+	if printJSON(map[string]any{"changes": out, "changed": len(out) > 0}) {
+		fmt.Fprintln(os.Stderr, privacy)
+		return nil
+	}
 	if len(out) == 0 {
 		fmt.Println("already up to date")
 	}
 	for _, line := range out {
 		fmt.Println(line)
 	}
-	fmt.Println("Note: project handles and names written to these files are visible to anyone who can read this repo; do not commit them to a public repo if they are private.")
+	fmt.Println(privacy)
 	return nil
 }
 

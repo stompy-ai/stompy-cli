@@ -1,10 +1,9 @@
 package cmd
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
-	"sort"
+
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -62,51 +61,9 @@ var contextLockCmd = &cobra.Command{
 		}
 
 		fmt.Printf("%s Context locked: %s (version %s)\n", output.Success("✓"), output.Teal(resp.Topic), resp.Version)
-		return nil
-	},
-}
-
-var contextRecallCmd = &cobra.Command{
-	Use:   "recall <topic>",
-	Short: "Recall (read) a context",
-	Long: `Recall (read) a context. Accepts deeplink syntax:
-
-  stompy context recall project/topic
-  stompy context recall _global/topic
-  stompy context recall project/topic@v1.0
-  stompy context recall plain-topic@v2`,
-	Args: exactArgs(1),
-	RunE: func(cmd *cobra.Command, args []string) error {
-		versionFlag, _ := cmd.Flags().GetString("version")
-		project, topic, versionRef, err := resolveTopicRef(args[0])
-		if err != nil {
-			return err
+		if resp.URL != "" {
+			fmt.Println(resp.URL)
 		}
-
-		// --version flag takes precedence over @version suffix in deeplink
-		version := versionFlag
-		if version == "" {
-			version = versionRef
-		}
-
-		resp, err := apiClient.GetContext(project, topic, version)
-		if err != nil {
-			return err
-		}
-
-		f := getFormatter()
-		fields := []output.KeyValue{
-			{Key: "Topic", Value: resp.Topic},
-			{Key: "Version", Value: resp.Version},
-			{Key: "Priority", Value: resp.Priority},
-		}
-		fields = append(fields, volatilityFields(resp.Volatility)...)
-		if len(resp.Tags) > 0 {
-			fields = append(fields, output.KeyValue{Key: "Tags", Value: strings.Join(resp.Tags, ", ")})
-		}
-		fields = append(fields, output.KeyValue{Key: "Content", Value: resp.Content})
-
-		fmt.Print(f.FormatSingle(fields))
 		return nil
 	},
 }
@@ -239,6 +196,9 @@ var contextUpdateCmd = &cobra.Command{
 			return err
 		}
 
+		if printJSON(resp) {
+			return nil
+		}
 		fmt.Printf("%s Context updated: %s (version %s)\n", output.Success("✓"), output.Teal(resp.Topic), resp.Version)
 		return nil
 	},
@@ -268,6 +228,9 @@ var contextMoveCmd = &cobra.Command{
 			return err
 		}
 
+		if printJSON(resp) {
+			return nil
+		}
 		fmt.Printf("%s Context %s moved to project %s\n", output.Success("✓"), output.Teal(resp.Topic), output.Teal(resp.TargetProject))
 		return nil
 	},
@@ -308,6 +271,9 @@ var contextExploreCmd = &cobra.Command{
 		}
 
 		var resp ContextExploreResponse
+		if getOutputFormat() == "json" {
+			return printToolJSON("context_explore", mcpArgs)
+		}
 		if err := mcpClient.CallToolTyped("context_explore", mcpArgs, &resp); err != nil {
 			var raw *api.NonJSONToolResult
 			if errors.As(err, &raw) {
@@ -374,6 +340,9 @@ var contextDashboardCmd = &cobra.Command{
 		}
 
 		var resp ContextDashboardResponse
+		if getOutputFormat() == "json" {
+			return printToolJSON("context_dashboard", mcpArgs)
+		}
 		if err := mcpClient.CallToolTyped("context_dashboard", mcpArgs, &resp); err != nil {
 			var raw *api.NonJSONToolResult
 			if errors.As(err, &raw) {
@@ -405,63 +374,6 @@ var contextDashboardCmd = &cobra.Command{
 	},
 }
 
-// RecallBatchItem is one topic's entry in a recall_batch result.
-type RecallBatchItem struct {
-	Topic   string `json:"topic"`
-	Content string `json:"content,omitempty"`
-	Preview string `json:"preview,omitempty"`
-	Version string `json:"version,omitempty"`
-	Found   bool   `json:"found"`
-	Error   string `json:"error,omitempty"`
-}
-
-// RecallBatchResponse is the MCP recall_batch tool response. Since 6.6.x the
-// server returns `results` as an OBJECT keyed by topic plus `found` /
-// `not_found` lists (STOMPY-1921); older builds returned a list. Both parse.
-type RecallBatchResponse struct {
-	Results []RecallBatchItem
-}
-
-func (r *RecallBatchResponse) UnmarshalJSON(b []byte) error {
-	var asList struct {
-		Results []RecallBatchItem `json:"results"`
-	}
-	if err := json.Unmarshal(b, &asList); err == nil && asList.Results != nil {
-		r.Results = asList.Results
-		return nil
-	}
-	var asMap struct {
-		Results  map[string]RecallBatchItem `json:"results"`
-		Found    []string                   `json:"found"`
-		NotFound []string                   `json:"not_found"`
-	}
-	if err := json.Unmarshal(b, &asMap); err != nil {
-		return err
-	}
-	order := asMap.Found
-	if len(order) == 0 {
-		for k := range asMap.Results {
-			order = append(order, k)
-		}
-		sort.Strings(order)
-	}
-	for _, topic := range order {
-		item, ok := asMap.Results[topic]
-		if !ok {
-			continue
-		}
-		if item.Topic == "" {
-			item.Topic = topic
-		}
-		item.Found = true
-		r.Results = append(r.Results, item)
-	}
-	for _, topic := range asMap.NotFound {
-		r.Results = append(r.Results, RecallBatchItem{Topic: topic, Found: false})
-	}
-	return nil
-}
-
 var contextBatchCmd = &cobra.Command{
 	Use:   "batch <topic1> <topic2> ...",
 	Short: "Fetch multiple contexts in one call",
@@ -482,6 +394,9 @@ var contextBatchCmd = &cobra.Command{
 		}
 
 		var resp RecallBatchResponse
+		if getOutputFormat() == "json" {
+			return printToolJSON("recall_batch", mcpArgs)
+		}
 		if err := mcpClient.CallToolTyped("recall_batch", mcpArgs, &resp); err != nil {
 			var raw *api.NonJSONToolResult
 			if errors.As(err, &raw) {
