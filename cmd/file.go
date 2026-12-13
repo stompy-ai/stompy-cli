@@ -151,6 +151,9 @@ var fileDeleteCmd = &cobra.Command{
 			return err
 		}
 
+		if printJSON(map[string]any{"id": id, "status": "deleted"}) {
+			return nil
+		}
 		fmt.Printf("%s File %d deleted\n", output.Success("✓"), id)
 		return nil
 	},

@@ -11,6 +11,8 @@ import (
 	"github.com/stompy-ai/stompy-cli/internal/output"
 )
 
+var loginBrowser = auth.Login
+
 var loginCmd = &cobra.Command{
 	Use:   "login",
 	Short: "Authenticate via OAuth 2.0 browser-based login (PKCE)",
@@ -18,7 +20,7 @@ var loginCmd = &cobra.Command{
 		env := currentEnvironment()
 		apiURL := resolveAPIURL()
 
-		tokenResp, err := auth.Login(apiURL)
+		tokenResp, err := loginBrowser(apiURL)
 		if err != nil {
 			return fmt.Errorf("login failed: %w", err)
 		}
@@ -28,6 +30,9 @@ var loginCmd = &cobra.Command{
 			return fmt.Errorf("saving tokens: %w", err)
 		}
 
+		if printJSON(map[string]any{"environment": env, "status": "authenticated"}) {
+			return nil
+		}
 		fmt.Printf("Login successful (%s)! Token saved to %s\n", env, config.GetConfigPath())
 		return nil
 	},
@@ -40,6 +45,9 @@ var logoutCmd = &cobra.Command{
 		env := currentEnvironment()
 		if err := config.ClearTokens(env); err != nil {
 			return fmt.Errorf("clearing tokens: %w", err)
+		}
+		if printJSON(map[string]any{"environment": env, "status": "logged_out"}) {
+			return nil
 		}
 		fmt.Printf("Logged out of %s. Tokens cleared.\n", env)
 		return nil
@@ -75,6 +83,9 @@ var whoamiCmd = &cobra.Command{
 		// Check OAuth tokens, scoped to the target environment
 		token := config.GetAccessToken(env)
 		if token == "" {
+			if printJSON(map[string]any{"environment": env, "status": "unauthenticated"}) {
+				return nil
+			}
 			fmt.Printf("Not authenticated against %s. Run 'stompy login' to authenticate.\n", env)
 			return nil
 		}

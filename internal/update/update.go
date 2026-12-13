@@ -175,7 +175,7 @@ func SelfUpdate(currentVersion string) error {
 		return fmt.Errorf("no release binary found for %s/%s", runtime.GOOS, runtime.GOARCH)
 	}
 
-	fmt.Printf("Downloading %s (%s)...\n", release.TagName, formatSize(asset.Size))
+	fmt.Fprintf(os.Stderr, "Downloading %s (%s)...\n", release.TagName, formatSize(asset.Size))
 
 	// Download the archive
 	client := &http.Client{Timeout: 120 * time.Second}
@@ -236,7 +236,7 @@ func SelfUpdate(currentVersion string) error {
 	// Clean up backup
 	_ = os.Remove(backupPath)
 
-	fmt.Printf("Updated stompy %s → %s\n", currentVersion, release.TagName)
+	fmt.Fprintf(os.Stderr, "Updated stompy %s → %s\n", currentVersion, release.TagName)
 	return nil
 }
 

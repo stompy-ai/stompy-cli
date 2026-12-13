@@ -230,6 +230,9 @@ var ticketMoveCmd = &cobra.Command{
 			return err
 		}
 
+		if printJSON(resp) {
+			return nil
+		}
 		if resp.Unchanged {
 			message := resp.Message
 			if message == "" {
@@ -264,6 +267,9 @@ var ticketCloseCmd = &cobra.Command{
 			return err
 		}
 
+		if printJSON(resp) {
+			return nil
+		}
 		fmt.Printf("%s Ticket #%d closed (%s)\n", output.Success("✓"), resp.ID, output.ColorStatus(resp.Status))
 		printTicketLinks(*resp)
 		return nil

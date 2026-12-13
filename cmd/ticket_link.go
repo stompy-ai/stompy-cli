@@ -62,6 +62,9 @@ var ticketLinkAddCmd = &cobra.Command{
 			fmt.Printf("Link created: #%d -[%s]-> %s@%s\n", resp.TicketID, resp.LinkType, resp.ContextLabel, resp.ContextVersion)
 			return nil
 		}
+		if printJSON(resp) {
+			return nil
+		}
 		fmt.Printf("Link created: #%d -[%s]-> #%d\n", resp.SourceID, resp.LinkType, resp.TargetID)
 		return nil
 	},
@@ -116,7 +119,7 @@ var ticketLinkListCmd = &cobra.Command{
 			return err
 		}
 
-		if len(links) == 0 {
+		if len(links) == 0 && getOutputFormat() != "json" {
 			fmt.Println("No links found.")
 			return nil
 		}
@@ -157,6 +160,9 @@ var ticketLinkRemoveCmd = &cobra.Command{
 			return err
 		}
 
+		if printJSON(map[string]any{"ticket_id": ticketID, "id": linkID, "status": "removed"}) {
+			return nil
+		}
 		fmt.Printf("Link %d removed from ticket #%d\n", linkID, ticketID)
 		return nil
 	},
