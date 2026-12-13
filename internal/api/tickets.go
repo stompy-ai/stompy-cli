@@ -117,8 +117,10 @@ type BoardView struct {
 }
 
 type LinkCreate struct {
-	TargetID int    `json:"target_id"`
-	LinkType string `json:"link_type"`
+	TargetID       int    `json:"target_id,omitempty"`
+	ContextLabel   string `json:"context_label,omitempty"`
+	ContextVersion string `json:"context_version,omitempty"`
+	LinkType       string `json:"link_type"`
 }
 
 type TicketLinkResp struct {
