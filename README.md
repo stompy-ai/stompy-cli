@@ -85,7 +85,7 @@ stompy ticket board
 cat architecture.md | stompy context lock architecture
 
 # JSON output for scripting
-stompy project list -o json | jq '.[].name'
+stompy project list -o json | jq '.projects[].name'
 ```
 
 ## Authentication
@@ -203,6 +203,9 @@ cat README.md | stompy context lock readme-context
 ### Output Formats
 
 Use `-o json` for machine-readable results, including mutations and batch reads.
+Single-project reads retain API field names, numeric IDs and list envelopes.
+For example, read file sizes from `.documents[].size_bytes` on list and
+`.metadata.size_bytes` on upload. Project info includes `.kg` when supplied.
 For a missing context with suggestions, `context recall -o json` exits with status 1
 and writes the server's `did_you_mean` array inside the error object on stdout.
 Human-readable hints go to stderr.
@@ -212,7 +215,7 @@ Human-readable hints go to stderr.
 stompy ticket list
 
 # JSON (pipe to jq, python, etc.)
-stompy ticket list -o json | jq '.[] | select(.priority == "high")'
+stompy ticket list -o json | jq '.columns[].tickets[] | select(.priority == "high")'
 
 # YAML
 stompy project list -o yaml

@@ -10,6 +10,7 @@ import (
 // string, timestamps are strings, not int/time.Time) mirror
 // src/api/routes/bug_reports.py::BugReportResponse (STOMPY-1462).
 type BugReportResponse struct {
+	wireResponse
 	ID             string         `json:"id"`
 	Title          string         `json:"title"`
 	Description    string         `json:"description"`
@@ -30,6 +31,7 @@ type BugReportResponse struct {
 // BugReportListResponse wraps a list of bug reports. The server's envelope
 // key is "reports", not "bug_reports" (STOMPY-1462).
 type BugReportListResponse struct {
+	wireResponse
 	Reports     []BugReportResponse   `json:"reports"`
 	Total       int                   `json:"total"`
 	Quarantined []BugReportQuarantine `json:"quarantined,omitempty"`

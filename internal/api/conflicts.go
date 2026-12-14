@@ -24,6 +24,7 @@ type ConflictItem struct {
 // previous flat ContextATopic/ContextBTopic shape never matched what the
 // server returns (STOMPY-1462).
 type ConflictResponse struct {
+	wireResponse
 	ID                string       `json:"id"`
 	ProjectID         string       `json:"project_id"`
 	ItemA             ConflictItem `json:"item_a"`
@@ -57,6 +58,7 @@ type ArchivedContext struct {
 
 // ConflictListResponse wraps a list of conflicts.
 type ConflictListResponse struct {
+	wireResponse
 	Conflicts     []ConflictResponse `json:"conflicts"`
 	Total         int                `json:"total"`
 	PendingCount  int                `json:"pending_count"`

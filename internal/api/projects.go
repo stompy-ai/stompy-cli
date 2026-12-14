@@ -22,6 +22,7 @@ type ProjectStats struct {
 }
 
 type ProjectResponse struct {
+	wireResponse
 	RenamedFrom       string        `json:"renamed_from,omitempty"`
 	NowCalled         string        `json:"now_called,omitempty"`
 	EnrichmentWarning string        `json:"enrichment_warning,omitempty"`
@@ -35,6 +36,7 @@ type ProjectResponse struct {
 }
 
 type ProjectListResponse struct {
+	wireResponse
 	Projects []ProjectResponse `json:"projects"`
 	Total    int               `json:"total"`
 }

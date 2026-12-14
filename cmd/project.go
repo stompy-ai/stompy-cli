@@ -49,6 +49,9 @@ var projectCreateCmd = &cobra.Command{
 			}
 			fields = append(fields, output.KeyValue{Key: "Purpose", Value: purpose})
 		}
+		if printJSON(resp.WireJSON()) {
+			return nil
+		}
 
 		f := getFormatter()
 		fmt.Print(f.FormatSingle(fields))
@@ -79,6 +82,9 @@ func createSharedProject(name, purpose string) error {
 	if err != nil {
 		return err
 	}
+	if printJSON(resp.WireJSON()) {
+		return nil
+	}
 	f := getFormatter()
 	fmt.Print(f.FormatSingle([]output.KeyValue{
 		{Key: "Name", Value: resp.Name},
@@ -99,6 +105,9 @@ var projectListCmd = &cobra.Command{
 		resp, err := apiClient.ListProjects(withStats)
 		if err != nil {
 			return err
+		}
+		if printJSON(resp.WireJSON()) {
+			return nil
 		}
 
 		f := getFormatter()
@@ -143,6 +152,9 @@ var projectInfoCmd = &cobra.Command{
 		resp, err := apiClient.GetProject(args[0], withStats)
 		if err != nil {
 			return err
+		}
+		if printJSON(resp.WireJSON()) {
+			return nil
 		}
 
 		f := getFormatter()

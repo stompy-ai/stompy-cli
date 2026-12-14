@@ -28,6 +28,7 @@ type TicketUpdate struct {
 }
 
 type TicketResponse struct {
+	wireResponse
 	Unchanged    bool             `json:"unchanged,omitempty"`
 	Message      string           `json:"message,omitempty"`
 	ClaimedBy    *LeaseHolder     `json:"claimed_by,omitempty"`
@@ -75,6 +76,7 @@ type TicketHistory struct {
 // "total":N}) — STOMPY-1967 item 6. A flat {"tickets":[...],"total":N} shape
 // (used by /tickets/search) is also accepted so this type stays reusable.
 type TicketListResponse struct {
+	wireResponse
 	Tickets []TicketResponse
 	Total   int
 }
@@ -100,6 +102,7 @@ func (r *TicketListResponse) UnmarshalJSON(b []byte) error {
 }
 
 type TicketSearchResponse struct {
+	wireResponse
 	Results []TicketResponse `json:"tickets"`
 	Total   int              `json:"total"`
 	Query   string           `json:"query"`

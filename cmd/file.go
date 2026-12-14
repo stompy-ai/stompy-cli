@@ -29,6 +29,9 @@ var fileUploadCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
+		if printJSON(resp.WireJSON()) {
+			return nil
+		}
 
 		fields := []output.KeyValue{
 			{Key: "ID", Value: fmt.Sprintf("%d", resp.ID)},
@@ -64,6 +67,9 @@ var fileListCmd = &cobra.Command{
 		resp, err := apiClient.ListFiles(project, search, limit, offset)
 		if err != nil {
 			return err
+		}
+		if printJSON(resp.WireJSON()) {
+			return nil
 		}
 
 		f := getFormatter()
@@ -106,6 +112,9 @@ var fileGetCmd = &cobra.Command{
 		resp, err := apiClient.GetFile(project, id)
 		if err != nil {
 			return err
+		}
+		if printJSON(resp.WireJSON()) {
+			return nil
 		}
 
 		f := getFormatter()

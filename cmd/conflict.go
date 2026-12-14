@@ -56,6 +56,9 @@ var conflictListCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
+		if printJSON(resp.WireJSON()) {
+			return nil
+		}
 
 		f := getFormatter()
 		headers := []string{"ID", "ITEM A", "ITEM B", "TYPE", "CONFIDENCE", "STATUS"}
@@ -97,6 +100,9 @@ var conflictGetCmd = &cobra.Command{
 		resp, err := apiClient.GetConflict(project, args[0])
 		if err != nil {
 			return err
+		}
+		if printJSON(resp.WireJSON()) {
+			return nil
 		}
 
 		f := getFormatter()

@@ -100,6 +100,9 @@ var ticketGetCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
+		if printJSON(resp.WireJSON()) {
+			return nil
+		}
 
 		f := getFormatter()
 		tType, tStatus, tPriority := resp.Type, resp.Status, resp.Priority
@@ -340,6 +343,9 @@ var ticketSearchCmd = &cobra.Command{
 		resp, err := apiClient.SearchTickets(project, args[0], ticketType, status, limit)
 		if err != nil {
 			return err
+		}
+		if printJSON(resp.WireJSON()) {
+			return nil
 		}
 
 		f := getFormatter()

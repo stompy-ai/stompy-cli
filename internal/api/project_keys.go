@@ -27,6 +27,7 @@ type ProjectKeyRequestResponse struct {
 }
 
 type SharedProjectResponse struct {
+	wireResponse
 	ProjectID   string    `json:"project_id"`
 	Name        string    `json:"name"`
 	IsShared    bool      `json:"is_shared"`
