@@ -129,6 +129,9 @@ var contextListCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
+		if printJSON(resp.WireJSON()) {
+			return nil
+		}
 
 		f := getFormatter()
 		headers := []string{"ID", "TOPIC", "VERSION", "PRIORITY", "TAGS", "ACCESS COUNT"}

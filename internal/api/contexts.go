@@ -39,6 +39,7 @@ type ContextResponse struct {
 }
 
 type ContextDetailResponse struct {
+	wireResponse
 	ContextResponse
 	Content  string           `json:"content"`
 	Versions []VersionSummary `json:"versions,omitempty"`
@@ -80,6 +81,7 @@ type ContextMoveResponse struct {
 }
 
 type ContextListResponse struct {
+	wireResponse
 	Contexts []ContextResponse `json:"contexts"`
 	Total    int               `json:"total"`
 }

@@ -28,9 +28,11 @@ func TestBug3865_SeverityComposesWithCanonicalFilters(t *testing.T) {
 			if !reflect.DeepEqual(map[string][]string(requests[0].query), want) {
 				t.Fatalf("filters or reporter scope changed: got %v, want %v", requests[0].query, want)
 			}
-			var rows []map[string]string
-			if err := json.Unmarshal([]byte(out), &rows); err != nil || len(rows) != 1 || rows[0]["ID"] != "BUG-3865" || rows[0]["SEVERITY"] != severity {
-				t.Fatalf("filtered row array: %q (%v)", out, err)
+			var page struct {
+				Reports []map[string]any `json:"reports"`
+			}
+			if err := json.Unmarshal([]byte(out), &page); err != nil || len(page.Reports) != 1 || page.Reports[0]["id"] != "BUG-3865" || page.Reports[0]["severity"] != severity {
+				t.Fatalf("filtered reports: %q (%v)", out, err)
 			}
 		})
 	}

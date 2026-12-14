@@ -83,7 +83,7 @@ func TestRead3874_ControlLegacySelectionAndWire(t *testing.T) {
 				}
 				body, suffix, needle := `{"project":"mine","posts":[]}`, "/board", `"posts": []`
 				if operation == "tickets" {
-					body, suffix, needle = `{"tickets":[{"id":7,"title":"Legacy","type":"bug","status":"triage","priority":"high"}],"total":1}`, "/tickets", `"TITLE": "Legacy"`
+					body, suffix, needle = `{"tickets":[{"id":7,"title":"Legacy","type":"bug","status":"triage","priority":"high"}],"total":1}`, "/tickets", `"title": "Legacy"`
 				}
 				out, requests, err := runCLI(t, replyJSON(200, body), args...)
 				if err != nil || len(requests) != 1 || requests[0].path != "/projects/"+project+suffix || !strings.Contains(out, needle) {

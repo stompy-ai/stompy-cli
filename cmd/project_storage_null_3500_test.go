@@ -36,8 +36,7 @@ func TestProjectInfo_ZeroStorageStillReadsZero3500(t *testing.T) {
 	}
 }
 
-// -o json renders the same rows as the table (not the raw response), so a
-// null reads "not shown" there too, and a real size beside it is unaffected.
+// JSON distinguishes hidden storage from a real byte count.
 func TestProjectInfo_MixedNullAndSizeInJSON3500(t *testing.T) {
 	mixed := func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -47,7 +46,7 @@ func TestProjectInfo_MixedNullAndSizeInJSON3500(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(out, `"DB Storage": "not shown"`) || !strings.Contains(out, `"S3 Storage": "2.0 KB"`) {
-		t.Errorf("want DB not shown and S3 2.0 KB: %q", out)
+	if !strings.Contains(out, `"storage_bytes_db": null`) || !strings.Contains(out, `"storage_bytes_s3": 2048`) {
+		t.Errorf("want null DB storage and 2048 S3 bytes: %q", out)
 	}
 }

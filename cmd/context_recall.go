@@ -85,6 +85,9 @@ var contextRecallCmd = &cobra.Command{
 			}
 			return err
 		}
+		if printJSON(resp.WireJSON()) {
+			return nil
+		}
 
 		f := getFormatter()
 		fields := []output.KeyValue{

@@ -33,6 +33,14 @@ var bugListCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
+		// Keep quarantine notices on stderr in every format.
+		for _, q := range resp.Quarantined {
+			fmt.Fprintf(os.Stderr, "notice: %s could not be shown (%s)\n", q.ID, q.Reason)
+		}
+
+		if getOutputFormat() == "json" {
+			return printBugJSON(resp.WireJSON(), true)
+		}
 
 		f := getFormatter()
 		headers := []string{"ID", "TITLE", "STATUS", "SEVERITY", "CREATED", "PROJECT", "UPDATED"}
@@ -59,10 +67,6 @@ var bugListCmd = &cobra.Command{
 		if isTableOutput() {
 			fmt.Printf("\nTotal: %d bug reports\n", resp.Total)
 		}
-		// stderr in every format: -o json stays the row array (STOMPY-3848).
-		for _, q := range resp.Quarantined {
-			fmt.Fprintf(os.Stderr, "notice: %s could not be shown (%s)\n", q.ID, q.Reason)
-		}
 		return nil
 	},
 }
@@ -78,6 +82,9 @@ var bugGetCmd = &cobra.Command{
 		resp, err := apiClient.GetBugReport(project, args[0])
 		if err != nil {
 			return err
+		}
+		if getOutputFormat() == "json" {
+			return printBugJSON(resp.WireJSON(), false)
 		}
 
 		f := getFormatter()

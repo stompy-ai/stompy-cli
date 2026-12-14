@@ -108,7 +108,7 @@ func TestTicket3913_InvalidScopeMakesNoRequest(t *testing.T) {
 	}
 }
 
-func TestTicket3913_ControlExplicitProjectKeepsLegacyShape(t *testing.T) {
+func TestTicket3913_ControlExplicitProjectKeepsAPIShape(t *testing.T) {
 	search3913Default(t)
 	out, reqs, err := runCLI(t, replyJSON(200, `{"tickets":[{"id":7,"title":"Singular","type":"bug","status":"triage","priority":"high"}],"total":1,"query":"needle"}`), "-p", "alpha", "-o", "json", "ticket", "search", "needle")
 	if err != nil {
@@ -117,9 +117,11 @@ func TestTicket3913_ControlExplicitProjectKeepsLegacyShape(t *testing.T) {
 	if len(reqs) != 1 || reqs[0].path != "/projects/alpha/tickets/search" {
 		t.Fatalf("%+v", reqs)
 	}
-	var rows []map[string]any
-	if err := json.Unmarshal([]byte(out), &rows); err != nil || len(rows) != 1 || rows[0]["ID"] != "7" || rows[0]["TITLE"] != "Singular" {
-		t.Fatalf("legacy array changed: %s, %v", out, err)
+	var result struct {
+		Tickets []map[string]any `json:"tickets"`
+	}
+	if err := json.Unmarshal([]byte(out), &result); err != nil || len(result.Tickets) != 1 || result.Tickets[0]["id"] != float64(7) || result.Tickets[0]["title"] != "Singular" {
+		t.Fatalf("single-project search response changed: %s, %v", out, err)
 	}
 }
 

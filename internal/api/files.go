@@ -20,6 +20,7 @@ import (
 // STOMPY-1967 item 7: the route answers `documents`/`title`/`size_bytes`, not
 // the `files`/`filename`/`size` shape this used to decode.
 type FileResponse struct {
+	wireResponse
 	ID               int       `json:"id"`
 	Title            string    `json:"title"`
 	FileType         string    `json:"file_type,omitempty"`
@@ -33,6 +34,7 @@ type FileResponse struct {
 
 // FileListResponse wraps a list of files (documents) for a project.
 type FileListResponse struct {
+	wireResponse
 	Documents []FileResponse `json:"documents"`
 	Total     int            `json:"total"`
 	Limit     int            `json:"limit,omitempty"`
@@ -51,6 +53,7 @@ type FileMetadata struct {
 // FileResponse: size/type are nested in `metadata`, the timestamp key is
 // `created_at` (not `uploaded_at`), and there's a `message` field.
 type FileUploadResponse struct {
+	wireResponse
 	ID               int          `json:"id"`
 	Title            string       `json:"title"`
 	CreatedAt        time.Time    `json:"created_at"`
@@ -168,7 +171,7 @@ func (c *Client) UploadFile(project, filePath, label string) (*FileUploadRespons
 
 	printProjectNotice(respBody)
 	var fileResp FileUploadResponse
-	if err := json.Unmarshal(respBody, &fileResp); err != nil {
+	if err := decodeResponse(respBody, &fileResp); err != nil {
 		return nil, fmt.Errorf("decoding upload response: %w", err)
 	}
 	return &fileResp, nil

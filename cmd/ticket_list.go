@@ -43,6 +43,9 @@ var ticketListCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
+		if getOutputFormat() == "json" {
+			return printTicketListJSON(resp.WireJSON(), status)
+		}
 
 		f := getFormatter()
 		colorize := isTableOutput()
