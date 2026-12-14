@@ -1,7 +1,6 @@
 package cmd
 
 import (
-	"encoding/json"
 	"fmt"
 	"reflect"
 	"strings"
@@ -58,8 +57,12 @@ func TestBug3931_ReporterAndOccurrences(t *testing.T) {
 						t.Fatalf("YAML occurrences must stay an integer: %#v", raw)
 					}
 				}
+				reporterKey, countKey := "Reporter", "Occurrences"
+				if format == "json" {
+					reporterKey, countKey = "reporter_user_id", "occurrences"
+				}
 				got := decodeBug3867(t, format, out)
-				if !reflect.DeepEqual(got["Reporter"], wantReporter) || got["Occurrences"] != float64(count) {
+				if !reflect.DeepEqual(got[reporterKey], wantReporter) || got[countKey] != float64(count) {
 					t.Fatalf("reporter/count changed type or value: %#v", got)
 				}
 			})
@@ -75,7 +78,8 @@ func TestBug3931_MissingObservationIsNotInvented(t *testing.T) {
 				if variant == "null" {
 					extra = `,"reporter_user_id":null,"occurrences":null`
 				}
-				out, _, err := runCLI(t, replyJSON(200, `{"id":"BUG-1","status":"triage"`+extra+`}`), "-o", format, "bug", "get", "BUG-1")
+				body := `{"id":"BUG-1","status":"triage"` + extra + `}`
+				out, _, err := runCLI(t, replyJSON(200, body), "-o", format, "bug", "get", "BUG-1")
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -83,6 +87,10 @@ func TestBug3931_MissingObservationIsNotInvented(t *testing.T) {
 					for _, label := range []string{"Reporter", "Occurrences"} {
 						assertBug3931HumanField(t, out, label, "(not recorded)")
 					}
+					return
+				}
+				if format == "json" {
+					assertAPIJSON(t, out, body)
 					return
 				}
 				got := decodeBug3867(t, format, out)
@@ -113,12 +121,11 @@ func TestBug3931_ListContext(t *testing.T) {
 				return
 			}
 			var rows []map[string]any
-			var decodeErr error
-			if format == "yaml" {
-				decodeErr = yaml.Unmarshal([]byte(out), &rows)
-			} else {
-				decodeErr = json.Unmarshal([]byte(out), &rows)
+			if format == "json" {
+				assertAPIJSON(t, out, body)
+				return
 			}
+			decodeErr := yaml.Unmarshal([]byte(out), &rows)
 			if decodeErr != nil || len(rows) != 1 {
 				t.Fatalf("list must remain a row array: %v %s", decodeErr, out)
 			}

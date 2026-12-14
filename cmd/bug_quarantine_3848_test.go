@@ -3,11 +3,9 @@ package cmd
 // STOMPY-3848: since backend STOMPY-3844 a bug list page keeps its valid rows and
 // names each malformed row the caller may see in "quarantined". The CLI decoded only
 // reports/total, so a reporter with a damaged report saw a silent gap. The note goes
-// to stderr in every format, so `-o json` stays the exact row array scripts and the
-// backend's pinned-CLI test parse.
+// to stderr in every format, so stdout keeps the complete API envelope.
 
 import (
-	"encoding/json"
 	"strings"
 	"testing"
 )
@@ -33,10 +31,7 @@ func TestBugListNamesQuarantinedRowsInJSONOutput3848(t *testing.T) {
 	if err != nil {
 		t.Fatalf("bug list -o json: %v", err)
 	}
-	var rows []map[string]any
-	if jerr := json.Unmarshal([]byte(stdout), &rows); jerr != nil || len(rows) != 1 {
-		t.Fatalf("stdout must stay the row array, got %q (%v)", stdout, jerr)
-	}
+	assertAPIJSON(t, stdout, page3848)
 	if !strings.Contains(stderr, "BUG-1") || !strings.Contains(stderr, "malformed_report") {
 		t.Fatalf("quarantined row not named on stderr: %q", stderr)
 	}

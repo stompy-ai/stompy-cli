@@ -27,7 +27,7 @@ func TestProjectInfo_NullSessionCountReadsUnknown3816(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(out, `"Sessions": "unknown"`) {
+	if !strings.Contains(out, `"session_count": null`) {
 		t.Errorf("null session_count must read unknown: %q", out)
 	}
 }
@@ -47,7 +47,7 @@ func TestProjectInfo_ZeroSessionCountStillReadsZero3816(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(out, `"Sessions": "0"`) || strings.Contains(out, "unknown") {
+	if !strings.Contains(out, `"session_count": 0`) || strings.Contains(out, "unknown") {
 		t.Errorf("a real 0 stays 0: %q", out)
 	}
 }

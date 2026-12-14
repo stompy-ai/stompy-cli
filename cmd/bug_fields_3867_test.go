@@ -47,6 +47,10 @@ func TestBug3867_CanonicalContextFields(t *testing.T) {
 				}
 				return
 			}
+			if format == "json" {
+				assertAPIJSON(t, out, body)
+				return
+			}
 			got := decodeBug3867(t, format, out)
 			want := map[string]any{"ID": "BUG-3867", "Status": "parked", "Severity": "high", "Project Name": "alice/project", "Session ID": "s-3867", "Updated": "2026-11-25T07:30:00Z", "Environment": map[string]any{"source": "cli", "nested": map[string]any{"n": float64(2), "flag": true}, "empty": nil}}
 			for key, value := range want {
@@ -69,7 +73,8 @@ func TestBug3867_AbsentContextPolicy(t *testing.T) {
 						extra = strings.Replace(extra, `"environment":null`, `"environment":{}`, 1)
 					}
 				}
-				out, _, err := runCLI(t, replyJSON(200, `{"id":"BUG-1","status":"triage","severity":"low"`+extra+`}`), "-o", format, "bug", "get", "BUG-1")
+				body := `{"id":"BUG-1","status":"triage","severity":"low"` + extra + `}`
+				out, _, err := runCLI(t, replyJSON(200, body), "-o", format, "bug", "get", "BUG-1")
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -82,6 +87,10 @@ func TestBug3867_AbsentContextPolicy(t *testing.T) {
 					if variant == "empty_object" && !strings.Contains(out, "{}") {
 						t.Fatalf("empty environment object lost: %s", out)
 					}
+					return
+				}
+				if format == "json" {
+					assertAPIJSON(t, out, body)
 					return
 				}
 				got := decodeBug3867(t, format, out)
