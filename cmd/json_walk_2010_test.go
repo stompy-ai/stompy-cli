@@ -138,6 +138,8 @@ func answer2010(name string) http.HandlerFunc {
 		return replyMCPText("project: proj\nresults:\n  topic:\n    version: \"1.0\"\n    found: true")
 	case "project rename", "project release-name", "project aliases", "project check":
 		return replyJSON(200, `{"success":true,"name":"proj","schema_name":"db","created_at":"2026-01-02T03:04:05Z","aliases":[],"released_alias":"old"}`)
+	case "ticket link add":
+		return replyJSON(201, `{"source_id":1,"target_id":2,"link_type":"blocks"}`)
 	case "ticket link list":
 		return replyJSON(200, `[]`)
 	case "ticket claim", "ticket claim-next", "ticket release", "ticket archive", "ticket unarchive":
