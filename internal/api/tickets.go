@@ -159,7 +159,9 @@ type TicketLinkResp struct {
 }
 
 type TransitionRequest struct {
-	Status string `json:"status"`
+	Reason    string `json:"reason,omitempty"`
+	RevisitBy string `json:"revisit_by,omitempty"`
+	Status    string `json:"status"`
 }
 
 func (c *Client) ListTickets(project string, status, ticketType, priority, assignee string, limit, offset int) (*TicketListResponse, error) {
@@ -231,7 +233,10 @@ func (c *Client) UpdateTicket(project string, id int, req TicketUpdate) (*Ticket
 }
 
 func (c *Client) TransitionTicket(project string, id int, status string) (*TicketResponse, error) {
-	body := TransitionRequest{Status: status}
+	return c.MoveTicket(project, id, TransitionRequest{Status: status})
+}
+
+func (c *Client) MoveTicket(project string, id int, body TransitionRequest) (*TicketResponse, error) {
 	var resp TicketResponse
 	if err := c.Post(projectPath(project, fmt.Sprintf("/tickets/%d/move", id)), body, &resp); err != nil {
 		return nil, err

@@ -228,7 +228,9 @@ var ticketMoveCmd = &cobra.Command{
 			return fmt.Errorf("--status is required")
 		}
 
-		resp, err := apiClient.TransitionTicket(project, id, status)
+		reason, _ := cmd.Flags().GetString("reason")
+		revisit, _ := cmd.Flags().GetString("revisit-by")
+		resp, err := apiClient.MoveTicket(project, id, api.TransitionRequest{Status: status, Reason: reason, RevisitBy: revisit})
 		if err != nil {
 			return err
 		}
@@ -394,6 +396,8 @@ func init() {
 	ticketUpdateCmd.Flags().String("tags", "", "New comma-separated tags")
 
 	ticketMoveCmd.Flags().String("status", "", "Target status (required)")
+	ticketMoveCmd.Flags().String("reason", "", "Reason for parking a ticket")
+	ticketMoveCmd.Flags().String("revisit-by", "", "Optional review date when parking (YYYY-MM-DD)")
 
 	ticketListCmd.Flags().String("status", "", "Filter by status")
 	ticketListCmd.Flags().String("type", "", "Filter by type")

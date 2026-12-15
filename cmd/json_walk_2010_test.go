@@ -119,6 +119,8 @@ var arguments2010 = map[string]string{
 	"ticket close":         "1",
 	"ticket create":        "--title hello",
 	"ticket get":           "1",
+	"ticket delete":        "1",
+	"ticket history":       "1",
 	"ticket link add":      "1 --target 2 --type blocks",
 	"ticket link list":     "1",
 	"ticket link remove":   "1 2",
