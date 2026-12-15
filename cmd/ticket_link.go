@@ -62,6 +62,9 @@ var ticketLinkAddCmd = &cobra.Command{
 			fmt.Printf("Link created: #%d -[%s]-> %s@%s\n", resp.TicketID, resp.LinkType, resp.ContextLabel, resp.ContextVersion)
 			return nil
 		}
+		if resp.LinkType != req.LinkType || resp.SourceID != id || resp.TargetID != req.TargetID {
+			return fmt.Errorf("server did not confirm the requested ticket link. Check ticket link list before retrying")
+		}
 		if printJSON(resp) {
 			return nil
 		}
@@ -98,7 +101,7 @@ func linkRequest(cmd *cobra.Command) (api.LinkCreate, error) {
 			return req, fmt.Errorf("--version requires --context")
 		}
 		if !slices.Contains([]string{"blocks", "parent", "related", "duplicate"}, req.LinkType) {
-			return req, fmt.Errorf("invalid --type %q for --target (blocks, parent, related, duplicate)", req.LinkType)
+			return req, fmt.Errorf("INVALID_LINK_TYPE: invalid --type %q for --target (blocks, parent, related, duplicate)", req.LinkType)
 		}
 	}
 	return req, nil
