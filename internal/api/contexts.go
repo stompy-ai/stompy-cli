@@ -25,6 +25,7 @@ type ContextUpdateRequest struct {
 }
 
 type ContextResponse struct {
+	wireResponse
 	ID           int        `json:"id"`
 	Topic        string     `json:"topic"`
 	Version      string     `json:"version"`
@@ -39,7 +40,6 @@ type ContextResponse struct {
 }
 
 type ContextDetailResponse struct {
-	wireResponse
 	ContextResponse
 	Content  string           `json:"content"`
 	Versions []VersionSummary `json:"versions,omitempty"`
@@ -57,6 +57,7 @@ type VersionSummary struct {
 // id/topic/version plus a dashboard url — so -o json has an object worth
 // printing.
 type ContextCreateResponse struct {
+	wireResponse
 	ID      int    `json:"id"`
 	Topic   string `json:"topic"`
 	Version string `json:"version"`
