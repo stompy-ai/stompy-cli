@@ -52,10 +52,10 @@ func TestWhoami4178(t *testing.T) {
 			f.server = srv
 			out, err := f.run(args...)
 			var fields map[string]any
-			if err != nil || json.Unmarshal([]byte(out), &fields) != nil || fields["Tier"] != "beta" || fields["Status"] == nil || fields["owner_id"] != nil {
+			if err != nil || json.Unmarshal([]byte(out), &fields) != nil || fields["Tier"] != "beta" || fields["Status"] == nil || fields["owner_id"] != nil || fields["user_id"] != nil {
 				t.Fatalf("profile %q err %v", out, err)
 			}
-			id, ok := fields["user_id"]
+			id, ok := fields["internal_id"]
 			if (tc.want == 0 && ok) || (tc.want > 0 && id != float64(tc.want)) {
 				t.Errorf("caller id %v want %d", id, tc.want)
 			}

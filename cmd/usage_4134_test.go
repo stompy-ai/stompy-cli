@@ -12,6 +12,10 @@ import (
 
 func TestWhoamiHalfUnits4134(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet && r.URL.Path == "/auth/me" {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
 		if r.URL.Path != "/billing/usage" {
 			t.Errorf("path %s", r.URL.Path)
 		}

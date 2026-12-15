@@ -57,6 +57,10 @@ func newSession3849(t *testing.T, env config.Environment, response string) *sess
 		})
 		fixture.mu.Unlock()
 		w.Header().Set("Content-Type", "application/json")
+		if r.Method == http.MethodGet && r.URL.Path == "/api/v1/auth/me" {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
 		switch r.URL.Path {
 		case "/oauth/token":
 			switch response {

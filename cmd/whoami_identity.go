@@ -16,7 +16,7 @@ func printWhoami(fields []output.KeyValue, token string) {
 		}
 		client := api.NewClient(resolveAPIURL(), token, Version, flagVerbose)
 		if err := client.Get("/auth/me", nil, &me); err == nil && me.InternalID > 0 {
-			answer := map[string]any{"user_id": me.InternalID}
+			answer := map[string]any{"internal_id": me.InternalID}
 			for _, field := range fields {
 				answer[field.Key] = field.Value
 			}
