@@ -14,6 +14,10 @@ import (
 // GET /billing/usage when the backend provides it.
 func TestWhoami_ShowsUsageFromBillingUsage(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet && r.URL.Path == "/auth/me" {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
 		if r.URL.Path != "/billing/usage" {
 			t.Errorf("wrong door: %s", r.URL.Path)
 		}

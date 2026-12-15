@@ -63,7 +63,6 @@ var whoamiCmd = &cobra.Command{
 		}
 
 		env := currentEnvironment()
-		f := getFormatter()
 
 		// Check API key first
 		if flagAPIKey != "" || config.GetAPIKey() != "" {
@@ -76,7 +75,7 @@ var whoamiCmd = &cobra.Command{
 				{Key: "Auth Method", Value: "API Key"},
 				{Key: "Status", Value: "Authenticated"},
 			}
-			fmt.Print(f.FormatSingle(append(fields, usageFields(token)...)))
+			printWhoami(append(fields, usageFields(token)...), token)
 			return nil
 		}
 
@@ -113,7 +112,10 @@ var whoamiCmd = &cobra.Command{
 		}
 		fields = append(fields, usageFields(token)...)
 
-		fmt.Print(f.FormatSingle(fields))
+		if auth.IsExpired(expiry) {
+			token = ""
+		}
+		printWhoami(fields, token)
 		return nil
 	},
 }
