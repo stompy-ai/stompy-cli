@@ -54,6 +54,9 @@ var contextLockCmd = &cobra.Command{
 			return err
 		}
 
+		if printJSON(resp.WireJSON()) {
+			return nil
+		}
 		if !isTableOutput() {
 			f := getFormatter()
 			fmt.Print(f.FormatRaw(resp))
@@ -199,7 +202,7 @@ var contextUpdateCmd = &cobra.Command{
 			return err
 		}
 
-		if printJSON(resp) {
+		if printJSON(resp.WireJSON()) {
 			return nil
 		}
 		fmt.Printf("%s Context updated: %s (version %s)\n", output.Success("✓"), output.Teal(resp.Topic), resp.Version)

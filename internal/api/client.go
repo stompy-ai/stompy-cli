@@ -283,7 +283,7 @@ func (c *Client) Put(path string, body any, result any) error {
 		return err
 	}
 	if result != nil {
-		if err := json.Unmarshal(data, result); err != nil {
+		if err := decodeResponse(data, result); err != nil {
 			return fmt.Errorf("decoding response: %w", err)
 		}
 	}
