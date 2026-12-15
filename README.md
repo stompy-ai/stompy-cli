@@ -145,8 +145,10 @@ stompy
 │   ├── create --title T           # Create ticket
 │   ├── get <id>                   # Show ticket
 │   ├── update <id>                # Update ticket
-│   ├── move <id> --status S       # Transition status
+│   ├── move <id> --status S       # Set a valid status directly (parking needs --reason)
 │   ├── close <id>                 # Smart close (infers status)
+│   ├── delete <id> [--confirm]    # Preview first. Use --expected-updated-at from preview to reject stale deletes
+│   ├── history <id>               # Owner or project admin, including deleted tickets
 │   ├── list                       # List tickets
 │   ├── board                      # Kanban board view
 │   ├── search <query>             # Search tickets
