@@ -16,17 +16,7 @@ var ticketLinkCmd = &cobra.Command{
 	Short: "Manage ticket links",
 }
 
-func linkSource(arg string) (string, int, error) {
-	project, err := getProject()
-	if err != nil {
-		return "", 0, err
-	}
-	id, err := resolveTicketID(project, arg)
-	if err != nil {
-		return "", 0, err
-	}
-	return project, id, nil
-}
+func linkSource(arg string) (string, int, error) { return projectTicket(arg) }
 
 var ticketLinkAddCmd = &cobra.Command{
 	Use:     "add <ticket-id>",

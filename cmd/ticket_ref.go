@@ -52,3 +52,13 @@ func resolveTicketID(project, arg string) (int, error) {
 	}
 	return id, nil
 }
+
+// projectTicket resolves the -p project and a positional ticket reference in it.
+func projectTicket(arg string) (string, int, error) {
+	project, err := getProject()
+	if err != nil {
+		return "", 0, err
+	}
+	id, err := resolveTicketID(project, arg)
+	return project, id, err
+}

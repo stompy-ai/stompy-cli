@@ -85,12 +85,7 @@ var ticketGetCmd = &cobra.Command{
 	Short: "Show ticket details",
 	Args:  exactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
-		project, err := getProject()
-		if err != nil {
-			return err
-		}
-
-		id, err := resolveTicketID(project, args[0])
+		project, id, err := projectTicket(args[0])
 		if err != nil {
 			return err
 		}
@@ -149,12 +144,7 @@ var ticketUpdateCmd = &cobra.Command{
 	Short: "Update a ticket",
 	Args:  exactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
-		project, err := getProject()
-		if err != nil {
-			return err
-		}
-
-		id, err := resolveTicketID(project, args[0])
+		project, id, err := projectTicket(args[0])
 		if err != nil {
 			return err
 		}
@@ -212,12 +202,7 @@ var ticketMoveCmd = &cobra.Command{
 	Short: "Transition a ticket to a new status",
 	Args:  exactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
-		project, err := getProject()
-		if err != nil {
-			return err
-		}
-
-		id, err := resolveTicketID(project, args[0])
+		project, id, err := projectTicket(args[0])
 		if err != nil {
 			return err
 		}
@@ -256,12 +241,7 @@ var ticketCloseCmd = &cobra.Command{
 	Short: "Close a ticket (infers terminal status from ticket type)",
 	Args:  exactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
-		project, err := getProject()
-		if err != nil {
-			return err
-		}
-
-		id, err := resolveTicketID(project, args[0])
+		project, id, err := projectTicket(args[0])
 		if err != nil {
 			return err
 		}
