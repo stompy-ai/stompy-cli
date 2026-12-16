@@ -3,7 +3,6 @@ package cmd
 import (
 	"errors"
 	"fmt"
-	"strconv"
 	"strings"
 	"time"
 
@@ -86,14 +85,9 @@ var ticketGetCmd = &cobra.Command{
 	Short: "Show ticket details",
 	Args:  exactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
-		project, err := getProject()
+		project, id, err := projectTicket(args[0])
 		if err != nil {
 			return err
-		}
-
-		id, err := strconv.Atoi(args[0])
-		if err != nil {
-			return fmt.Errorf("invalid ticket ID: %s", args[0])
 		}
 
 		resp, err := apiClient.GetTicket(project, id)
@@ -150,14 +144,9 @@ var ticketUpdateCmd = &cobra.Command{
 	Short: "Update a ticket",
 	Args:  exactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
-		project, err := getProject()
+		project, id, err := projectTicket(args[0])
 		if err != nil {
 			return err
-		}
-
-		id, err := strconv.Atoi(args[0])
-		if err != nil {
-			return fmt.Errorf("invalid ticket ID: %s", args[0])
 		}
 
 		req := api.TicketUpdate{}
@@ -213,14 +202,9 @@ var ticketMoveCmd = &cobra.Command{
 	Short: "Transition a ticket to a new status",
 	Args:  exactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
-		project, err := getProject()
+		project, id, err := projectTicket(args[0])
 		if err != nil {
 			return err
-		}
-
-		id, err := strconv.Atoi(args[0])
-		if err != nil {
-			return fmt.Errorf("invalid ticket ID: %s", args[0])
 		}
 
 		status, _ := cmd.Flags().GetString("status")
@@ -257,14 +241,9 @@ var ticketCloseCmd = &cobra.Command{
 	Short: "Close a ticket (infers terminal status from ticket type)",
 	Args:  exactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
-		project, err := getProject()
+		project, id, err := projectTicket(args[0])
 		if err != nil {
 			return err
-		}
-
-		id, err := strconv.Atoi(args[0])
-		if err != nil {
-			return fmt.Errorf("invalid ticket ID: %s", args[0])
 		}
 
 		resp, err := apiClient.CloseTicket(project, id)

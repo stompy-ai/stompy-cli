@@ -3,7 +3,6 @@ package cmd
 import (
 	"encoding/json"
 	"fmt"
-	"strconv"
 
 	"github.com/spf13/cobra"
 )
@@ -23,9 +22,9 @@ func runTicketAudit(cmd *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	id, err := strconv.Atoi(args[0])
-	if err != nil || id <= 0 {
-		return fmt.Errorf("ticket ID must be a positive integer")
+	id, err := resolveTicketID(project, args[0])
+	if err != nil {
+		return err
 	}
 	var result json.RawMessage
 	if cmd.Name() == "history" {

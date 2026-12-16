@@ -8,24 +8,6 @@
   "lines": 12,
   "tokens": 74
  },
- "cmd/ticket.go::cmd/ticket.go::2b13b3b96b4cd643": {
-  "files": [
-   "cmd/ticket.go",
-   "cmd/ticket.go"
-  ],
-  "count": 1,
-  "lines": 14,
-  "tokens": 82
- },
- "cmd/ticket.go::cmd/ticket.go::6d31f73caa4f4733": {
-  "files": [
-   "cmd/ticket.go",
-   "cmd/ticket.go"
-  ],
-  "count": 2,
-  "lines": 12,
-  "tokens": 75
- },
  "cmd/ticket.go::cmd/ticket_list.go::9dd619c12611bf31": {
   "files": [
    "cmd/ticket.go",

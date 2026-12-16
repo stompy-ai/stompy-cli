@@ -2,7 +2,6 @@ package cmd
 
 import (
 	"fmt"
-	"strconv"
 
 	"github.com/spf13/cobra"
 	"github.com/stompy-ai/stompy-cli/internal/api"
@@ -36,9 +35,8 @@ func newTicketLeaseCmd(action string) *cobra.Command {
 		}
 		id := 0
 		if action != "claim-next" {
-			id, err = strconv.Atoi(args[0])
-			if err != nil || id <= 0 {
-				return fmt.Errorf("ticket ID must be a positive integer")
+			if id, err = resolveTicketID(project, args[0]); err != nil {
+				return err
 			}
 		}
 		label, _ := cmd.Flags().GetString("agent-label")

@@ -49,6 +49,8 @@ type TicketResponse struct {
 	Links        []TicketLinkResp `json:"links,omitempty"`
 	ContextLinks ContextLinkList  `json:"context_links,omitempty"` // STOMPY-3500
 	URL          string           `json:"url,omitempty"`
+	// STOMPY-4192: PREFIX-n as MCP shows it; the CLI checks a prefixed reference against it.
+	DisplayID string `json:"display_id,omitempty"`
 	// STOMPY-2455: create only. Advisory: the open tickets this one may repeat.
 	PossibleDuplicates []DuplicateHint `json:"possible_duplicates,omitempty"`
 	DuplicateGuidance  string          `json:"duplicate_guidance,omitempty"`
