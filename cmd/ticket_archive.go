@@ -2,7 +2,6 @@ package cmd
 
 import (
 	"fmt"
-	"strconv"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -30,9 +29,9 @@ func newTicketArchiveCmd(action string) *cobra.Command {
 		}
 		var ids []int
 		for _, part := range strings.Split(args[0], ",") {
-			id, err := strconv.Atoi(strings.TrimSpace(part))
-			if err != nil || id <= 0 {
-				return fmt.Errorf("ticket IDs must be positive integers")
+			id, err := resolveTicketID(project, part)
+			if err != nil {
+				return err
 			}
 			ids = append(ids, id)
 		}

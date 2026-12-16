@@ -21,9 +21,9 @@ func linkSource(arg string) (string, int, error) {
 	if err != nil {
 		return "", 0, err
 	}
-	id, err := strconv.Atoi(arg)
+	id, err := resolveTicketID(project, arg)
 	if err != nil {
-		return "", 0, fmt.Errorf("invalid ticket ID: %s", arg)
+		return "", 0, err
 	}
 	return project, id, nil
 }
