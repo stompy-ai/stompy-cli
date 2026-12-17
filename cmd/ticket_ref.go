@@ -45,7 +45,7 @@ func resolveTicketID(project, arg string) (int, error) {
 		return 0, fmt.Errorf("could not verify %s in project %s (%v); use the numeric ID %d or pass -p for its project", display, project, err, id)
 	}
 	if t.DisplayID == "" {
-		return 0, fmt.Errorf("this server does not report ticket prefixes yet, so %s cannot be checked against project %s; use the numeric ID %d", display, project, id)
+		return 0, fmt.Errorf("project %s has no ticket prefix, so %s cannot be checked against it; use the numeric ID %d", project, display, id)
 	}
 	if !strings.EqualFold(t.DisplayID, display) {
 		return 0, fmt.Errorf("%s is not a ticket of project %s (its ticket %d is %s); pass -p for its project or use the numeric ID", display, project, id, t.DisplayID)
