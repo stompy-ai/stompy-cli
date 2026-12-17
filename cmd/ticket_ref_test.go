@@ -81,7 +81,7 @@ func TestResolveTicketIDRefusesWhenThePrefixCannotBeVerified(t *testing.T) {
 func TestResolveTicketIDRefusesWhenTheServerReportsNoPrefix(t *testing.T) {
 	withTicketServer(t, "", 200, func() {
 		_, err := resolveTicketID("stompy", "STOMPY-42")
-		if err == nil || !strings.Contains(err.Error(), "numeric ID 42") {
+		if err == nil || !strings.Contains(err.Error(), "numeric ID 42") || !strings.Contains(err.Error(), "project stompy has no ticket prefix") {
 			t.Fatalf("no display_id must refuse and name the numeric id: %v", err)
 		}
 	})
