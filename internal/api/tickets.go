@@ -323,7 +323,20 @@ func (c *Client) ListLinks(project string, ticketID int) ([]TicketLinkResp, erro
 }
 
 func (c *Client) RemoveLink(project string, ticketID, linkID int) error {
-	return c.Delete(projectPath(project, fmt.Sprintf("/tickets/%d/links/%d", ticketID, linkID)), nil)
+	return c.RemoveLinkByKind(project, ticketID, linkID, "")
+}
+
+// RemoveLinkByKind puts the kind in the path. Older servers reject that
+// path instead of ignoring a query parameter and deleting the wrong row.
+func (c *Client) RemoveLinkByKind(project string, ticketID, linkID int, kind string) error {
+	ref := strconv.Itoa(linkID)
+	if kind != "" {
+		if kind != "ticket" && kind != "context" {
+			return fmt.Errorf("invalid link kind: %s", kind)
+		}
+		ref = kind + ":" + ref
+	}
+	return c.Delete(projectPath(project, fmt.Sprintf("/tickets/%d/links/%s", ticketID, ref)), nil)
 }
 
 // ContextLinkResp is one ticket->context link (stompy-ticketing ContextLinkResponse).

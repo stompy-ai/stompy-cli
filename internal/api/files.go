@@ -3,6 +3,7 @@ package api
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"mime/multipart"
@@ -82,7 +83,7 @@ func (c *Client) ListFiles(project, search string, limit, offset int) (*FileList
 
 	var resp FileListResponse
 	if err := c.Get(projectPath(project, "/files"), params, &resp); err != nil {
-		return nil, err
+		return nil, fileError(err)
 	}
 	return &resp, nil
 }
@@ -91,7 +92,7 @@ func (c *Client) ListFiles(project, search string, limit, offset int) (*FileList
 func (c *Client) GetFile(project string, id int) (*FileResponse, error) {
 	var resp FileResponse
 	if err := c.Get(projectPath(project, fmt.Sprintf("/files/%d", id)), nil, &resp); err != nil {
-		return nil, err
+		return nil, fileError(err)
 	}
 	return &resp, nil
 }
@@ -162,11 +163,7 @@ func (c *Client) UploadFile(project, filePath, label string) (*FileUploadRespons
 	respBody = stripControls(respBody) // STOMPY-3502, after the wire byte count
 
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		apiErr := &APIError{StatusCode: resp.StatusCode}
-		if err := json.Unmarshal(respBody, apiErr); err != nil {
-			apiErr.Message = string(respBody)
-		}
-		return nil, apiErr
+		return nil, fileError(responseError(resp.StatusCode, respBody))
 	}
 
 	printProjectNotice(respBody)
@@ -179,5 +176,27 @@ func (c *Client) UploadFile(project, filePath, label string) (*FileUploadRespons
 
 // DeleteFile deletes a file by ID.
 func (c *Client) DeleteFile(project string, id int) error {
-	return c.Delete(projectPath(project, fmt.Sprintf("/files/%d", id)), nil)
+	return fileError(c.Delete(projectPath(project, fmt.Sprintf("/files/%d", id)), nil))
+}
+
+// fileError renders the nested file refusal and preserves its wire receipt.
+// Other routes have different detail objects, including ticket leases.
+func fileError(err error) error {
+	var apiErr *APIError
+	if !errors.As(err, &apiErr) {
+		return err
+	}
+	var body struct {
+		Detail struct {
+			Code    string
+			Message string
+		}
+	}
+	if json.Unmarshal(apiErr.payload, &body) == nil && body.Detail.Message != "" {
+		apiErr.Message = body.Detail.Message
+		if apiErr.ErrorCode == "" {
+			apiErr.ErrorCode = body.Detail.Code
+		}
+	}
+	return apiErr
 }
