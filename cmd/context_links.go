@@ -40,7 +40,11 @@ var contextLinksCmd = &cobra.Command{
 			edges, _ := resp[direction].([]any)
 			for _, e := range edges {
 				m, _ := e.(map[string]any)
-				rows = append(rows, []string{direction, str(m, "topic"), str(m, "link_type"), str(m, "provenance"), str(m, "weight")})
+				topic := str(m, "topic")
+				if missing, _ := m["unresolved"].(bool); missing {
+					topic += " (missing)"
+				}
+				rows = append(rows, []string{direction, topic, str(m, "link_type"), str(m, "provenance"), str(m, "weight")})
 			}
 		}
 		fmt.Print(f.FormatTable([]string{"DIRECTION", "TOPIC", "LINK TYPE", "PROVENANCE", "WEIGHT"}, rows))
