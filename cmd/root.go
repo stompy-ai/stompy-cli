@@ -7,12 +7,14 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jedib0t/go-pretty/v6/text"
 	"github.com/spf13/cobra"
 	"github.com/stompy-ai/stompy-cli/internal/api"
 	"github.com/stompy-ai/stompy-cli/internal/auth"
 	"github.com/stompy-ai/stompy-cli/internal/config"
 	"github.com/stompy-ai/stompy-cli/internal/output"
 	"github.com/stompy-ai/stompy-cli/internal/update"
+	"golang.org/x/term"
 )
 
 var (
@@ -67,6 +69,9 @@ var rootCmd = &cobra.Command{
 }
 
 func init() {
+	if os.Getenv("NO_COLOR") != "" || !term.IsTerminal(int(os.Stdout.Fd())) {
+		text.DisableColors()
+	}
 	rootCmd.PersistentFlags().StringVar(&flagAPIURL, "api-url", "", "Override API base URL")
 	rootCmd.PersistentFlags().StringVar(&flagAPIKey, "api-key", "", "Override API key")
 	rootCmd.PersistentFlags().StringVarP(&flagProject, "project", "p", "", "Override default project")
@@ -79,6 +84,11 @@ func init() {
 // Execute is the main entry point for the CLI.
 func Execute() {
 	err := rootCmd.Execute()
+
+	// Only diagnostics remain. Stderr can be redirected independently.
+	if !term.IsTerminal(int(os.Stderr.Fd())) {
+		text.DisableColors()
+	}
 
 	// Print update notice (if available) after command output
 	select {
