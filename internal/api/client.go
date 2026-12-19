@@ -188,8 +188,7 @@ func (c *Client) do(method, path string, body any, params url.Values, allowRetri
 			// "API error 503: Service Unavailable". Parse it like any other
 			// non-2xx; a proxy's HTML 503 just leaves Detail empty and falls
 			// through to the same generic message as before.
-			apiErr := &APIError{StatusCode: resp.StatusCode}
-			_ = json.Unmarshal(respBody, apiErr)
+			apiErr := responseError(resp.StatusCode, respBody)
 			if apiErr.Detail != "" {
 				// The server already said why — retrying a deliberate
 				// refusal blindly would not help, so surface it now
@@ -206,10 +205,7 @@ func (c *Client) do(method, path string, body any, params url.Values, allowRetri
 		}
 
 		if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-			apiErr := &APIError{StatusCode: resp.StatusCode}
-			if err := json.Unmarshal(respBody, apiErr); err != nil {
-				apiErr.Message = string(respBody)
-			}
+			apiErr := responseError(resp.StatusCode, respBody)
 			if apiErr.Message == "" {
 				apiErr.Message = http.StatusText(resp.StatusCode)
 			}

@@ -153,6 +153,8 @@ stompy
 │   ├── board                      # Kanban board view
 │   ├── search <query>             # Search tickets
 │   └── link add|list|remove       # Manage ticket links
+├── dream
+│   └── disposition                # Decide a reviewed proposal revision
 ├── board
 │   ├── post --kind K --body B     # Post a status or message to the project board
 │   └── read                       # Read the project board
@@ -175,6 +177,28 @@ stompy
 | `-p, --project` | Override default project |
 | `-o, --output` | Output format: `table` (default), `json`, `yaml` |
 | `--verbose` | Debug HTTP logging |
+
+### Dream decisions
+
+Copy the identifiers, generations, revision and hash from the same reviewed proposal.
+Choose a unique operation key and reuse it only for an identical retry.
+
+```bash
+stompy -p @alice/notes dream disposition \
+  --proposal-id "$PROPOSAL_ID" --revision "$REVISION" --material-hash "$MATERIAL_HASH" \
+  --corpus-generation "$CORPUS_GENERATION" --topic-generation "$TOPIC_GENERATION" \
+  --choice defer --defer-days 7 --reason "Review after release" \
+  --operation-key "$OPERATION_KEY" -o json
+```
+
+Choose `keep`, `dismiss`, `defer` or `accept`. Deferral accepts 1–30 days and defaults
+to 7. Accept alone records a decision. To request an authorized lifecycle change,
+add `--apply-lifecycle archived` or `--apply-lifecycle parked` with accept. Parking
+allows `--review-after-days` from 0 to 3650 and defaults to 60.
+
+JSON output preserves the REST response, including refusal codes. Refusals exit
+nonzero. If the service is unavailable, retry the same request with the same key.
+Pending effects still need verification.
 
 ### Content Input
 

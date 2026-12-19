@@ -1,6 +1,7 @@
 package api
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 )
@@ -13,6 +14,7 @@ type TopicSuggestion struct {
 }
 
 type APIError struct {
+	payload    json.RawMessage
 	DidYouMean []TopicSuggestion `json:"did_you_mean,omitempty"`
 	StatusCode int               `json:"status_code"`
 	Message    string            `json:"message"`
@@ -43,4 +45,25 @@ func (e *APIError) Error() string {
 		message += ". Did you mean " + strings.Join(topics, ", ") + "?"
 	}
 	return message
+}
+
+// Keep the response for commands that expose REST JSON on refusals too.
+// The disposition writer uses code on 503 and error_code on domain refusals.
+func responseError(status int, body []byte) *APIError {
+	e := &APIError{}
+	wire := struct {
+		*APIError
+		Code json.RawMessage `json:"code"`
+	}{APIError: e}
+	if err := json.Unmarshal(body, &wire); err != nil && !isRetryableStatus(status) {
+		e.Message = string(body)
+	}
+	if e.ErrorCode == "" && wire.Code != nil {
+		_ = json.Unmarshal(wire.Code, &e.ErrorCode)
+	}
+	e.StatusCode = status
+	if json.Valid(body) {
+		e.payload = body
+	}
+	return e
 }
