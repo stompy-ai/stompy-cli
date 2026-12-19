@@ -5,8 +5,7 @@ import (
 	"encoding/json"
 )
 
-// Only two views need to edit the wire object. Avoid converting unknown
-// numbers to float64 when applying local filters.
+// Preserve numeric precision for YAML and locally filtered JSON views.
 func responseObject(raw json.RawMessage) (map[string]any, error) {
 	d := json.NewDecoder(bytes.NewReader(raw))
 	d.UseNumber()
@@ -29,7 +28,7 @@ func publicReport(report map[string]any) {
 	}
 }
 
-func printBugJSON(raw json.RawMessage, list bool) error {
+func printBugReceipt(raw json.RawMessage, list bool) error {
 	obj, err := responseObject(raw)
 	if err != nil {
 		return err
@@ -43,15 +42,15 @@ func printBugJSON(raw json.RawMessage, list bool) error {
 	} else {
 		publicReport(obj)
 	}
-	printJSON(obj)
+	printReceiptObject(obj)
 	return nil
 }
 
 // STOMPY-2526: older servers ignore the status filter. Keep the route's envelope
 // and extension fields while applying the same selection as the table.
-func printTicketListJSON(raw json.RawMessage, status string) error {
+func printTicketListReceipt(raw json.RawMessage, status string) error {
 	if status == "" {
-		printJSON(raw)
+		printWire(raw)
 		return nil
 	}
 	obj, err := responseObject(raw)
@@ -96,6 +95,6 @@ func printTicketListJSON(raw json.RawMessage, status string) error {
 			obj["total"] = len(kept)
 		}
 	}
-	printJSON(obj)
+	printReceiptObject(obj)
 	return nil
 }

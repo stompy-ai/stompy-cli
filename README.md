@@ -232,6 +232,11 @@ Use `-o json` for machine-readable results, including mutations and batch reads.
 Single-project reads retain API field names, numeric IDs and list envelopes.
 For example, read file sizes from `.documents[].size_bytes` on list and
 `.metadata.size_bytes` on upload. Project info includes `.kg` when supplied.
+For commands that retain REST receipts, `-o yaml` prints the response with
+API field names and list envelopes. For example, `bug list` returns a
+`reports` list, and `bug get` uses `reporter_user_id` and `occurrences`.
+YAML applies the same bug-report privacy and ticket status filters as JSON.
+
 For a missing context with suggestions, `context recall -o json` exits with status 1
 and writes the server's `did_you_mean` array inside the error object on stdout.
 Human-readable hints go to stderr.

@@ -57,8 +57,7 @@ func newTicketArchiveCmd(action string) *cobra.Command {
 		if result.Ticket == nil {
 			return fmt.Errorf("archive response has no ticket")
 		}
-		if !isTableOutput() {
-			fmt.Print(getFormatter().FormatRaw(result))
+		if printTypedReceipt(result) {
 			return nil
 		}
 		fmt.Printf("#%d %s (status unchanged: %s)\n", result.Ticket.ID, result.Status, result.Ticket.Status)

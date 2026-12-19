@@ -117,6 +117,7 @@ type BoardColumn struct {
 }
 
 type BoardView struct {
+	wireResponse
 	Columns []BoardColumn `json:"columns"`
 	Total   int           `json:"total"`
 }

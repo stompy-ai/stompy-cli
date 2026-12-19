@@ -49,20 +49,16 @@ func TestBug3931_ReporterAndOccurrences(t *testing.T) {
 						t.Fatal(err)
 					}
 					if actor == "owned" {
-						if value, ok := raw["Reporter"].(int); !ok || value != 2147483647 {
-							t.Fatalf("YAML reporter must stay an integer, got %T %v", raw["Reporter"], raw["Reporter"])
+						if value, ok := raw["reporter_user_id"].(int); !ok || value != 2147483647 {
+							t.Fatalf("YAML reporter must stay an integer, got %T %v", raw["reporter_user_id"], raw["reporter_user_id"])
 						}
 					}
-					if value, ok := raw["Occurrences"].(int); !ok || value != count {
+					if value, ok := raw["occurrences"].(int); !ok || value != count {
 						t.Fatalf("YAML occurrences must stay an integer: %#v", raw)
 					}
 				}
-				reporterKey, countKey := "Reporter", "Occurrences"
-				if format == "json" {
-					reporterKey, countKey = "reporter_user_id", "occurrences"
-				}
 				got := decodeBug3867(t, format, out)
-				if !reflect.DeepEqual(got[reporterKey], wantReporter) || got[countKey] != float64(count) {
+				if !reflect.DeepEqual(got["reporter_user_id"], wantReporter) || got["occurrences"] != float64(count) {
 					t.Fatalf("reporter/count changed type or value: %#v", got)
 				}
 			})
@@ -89,16 +85,7 @@ func TestBug3931_MissingObservationIsNotInvented(t *testing.T) {
 					}
 					return
 				}
-				if format == "json" {
-					assertAPIJSON(t, out, body)
-					return
-				}
-				got := decodeBug3867(t, format, out)
-				for _, key := range []string{"Reporter", "Occurrences"} {
-					if value, exists := got[key]; !exists || value != nil {
-						t.Errorf("missing data must stay explicit null, %s=%#v in %#v", key, value, got)
-					}
-				}
+				assertReceiptContent(t, format, out, body)
 			})
 		}
 	}
@@ -120,20 +107,7 @@ func TestBug3931_ListContext(t *testing.T) {
 				}
 				return
 			}
-			var rows []map[string]any
-			if format == "json" {
-				assertAPIJSON(t, out, body)
-				return
-			}
-			decodeErr := yaml.Unmarshal([]byte(out), &rows)
-			if decodeErr != nil || len(rows) != 1 {
-				t.Fatalf("list must remain a row array: %v %s", decodeErr, out)
-			}
-			for key, value := range map[string]any{"ID": "BUG-1", "TITLE": "owned", "STATUS": "parked", "SEVERITY": "low", "CREATED": "2026-11-24T01:02:03Z", "PROJECT": "demo", "UPDATED": "2026-11-28T07:30:00Z"} {
-				if !reflect.DeepEqual(rows[0][key], value) {
-					t.Errorf("%s=%#v, want %#v", key, rows[0][key], value)
-				}
-			}
+			assertReceiptContent(t, format, out, body)
 		})
 	}
 }

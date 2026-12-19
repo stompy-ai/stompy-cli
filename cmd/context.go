@@ -54,12 +54,7 @@ var contextLockCmd = &cobra.Command{
 			return err
 		}
 
-		if printJSON(resp.WireJSON()) {
-			return nil
-		}
-		if !isTableOutput() {
-			f := getFormatter()
-			fmt.Print(f.FormatRaw(resp))
+		if printWire(resp.WireJSON()) {
 			return nil
 		}
 
@@ -129,7 +124,7 @@ var contextListCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
-		if printJSON(resp.WireJSON()) {
+		if printWire(resp.WireJSON()) {
 			return nil
 		}
 
@@ -199,7 +194,7 @@ var contextUpdateCmd = &cobra.Command{
 			return err
 		}
 
-		if printJSON(resp.WireJSON()) {
+		if printWire(resp.WireJSON()) {
 			return nil
 		}
 		printContextWrite("updated", resp.Topic, resp.Version, "", resp.WireJSON())
