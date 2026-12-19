@@ -5,6 +5,7 @@ import (
 )
 
 type TicketArchiveResponse struct {
+	wireResponse
 	Status string          `json:"status"`
 	Ticket *TicketResponse `json:"ticket"`
 }

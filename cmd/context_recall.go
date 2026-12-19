@@ -85,7 +85,7 @@ var contextRecallCmd = &cobra.Command{
 			}
 			return err
 		}
-		if printJSON(resp.WireJSON()) {
+		if printWire(resp.WireJSON()) {
 			return nil
 		}
 

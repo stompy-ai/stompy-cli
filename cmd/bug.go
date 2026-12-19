@@ -38,8 +38,8 @@ var bugListCmd = &cobra.Command{
 			fmt.Fprintf(os.Stderr, "notice: %s could not be shown (%s)\n", q.ID, q.Reason)
 		}
 
-		if getOutputFormat() == "json" {
-			return printBugJSON(resp.WireJSON(), true)
+		if !isTableOutput() {
+			return printBugReceipt(resp.WireJSON(), true)
 		}
 
 		f := getFormatter()
@@ -83,8 +83,8 @@ var bugGetCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
-		if getOutputFormat() == "json" {
-			return printBugJSON(resp.WireJSON(), false)
+		if !isTableOutput() {
+			return printBugReceipt(resp.WireJSON(), false)
 		}
 
 		f := getFormatter()

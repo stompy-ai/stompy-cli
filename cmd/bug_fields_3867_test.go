@@ -3,7 +3,6 @@ package cmd
 import (
 	"encoding/json"
 	"fmt"
-	"reflect"
 	"strings"
 	"testing"
 
@@ -47,17 +46,7 @@ func TestBug3867_CanonicalContextFields(t *testing.T) {
 				}
 				return
 			}
-			if format == "json" {
-				assertAPIJSON(t, out, body)
-				return
-			}
-			got := decodeBug3867(t, format, out)
-			want := map[string]any{"ID": "BUG-3867", "Status": "parked", "Severity": "high", "Project Name": "alice/project", "Session ID": "s-3867", "Updated": "2026-11-25T07:30:00Z", "Environment": map[string]any{"source": "cli", "nested": map[string]any{"n": float64(2), "flag": true}, "empty": nil}}
-			for key, value := range want {
-				if !reflect.DeepEqual(got[key], value) {
-					t.Errorf("%s = %#v, want %#v (%s)", key, got[key], value, out)
-				}
-			}
+			assertReceiptContent(t, format, out, body)
 		})
 	}
 }
@@ -89,24 +78,7 @@ func TestBug3867_AbsentContextPolicy(t *testing.T) {
 					}
 					return
 				}
-				if format == "json" {
-					assertAPIJSON(t, out, body)
-					return
-				}
-				got := decodeBug3867(t, format, out)
-				for _, key := range []string{"Project Name", "Session ID", "Updated"} {
-					if value, exists := got[key]; !exists || value != "" {
-						t.Errorf("absent %s must be an explicit empty string: %#v", key, got)
-					}
-				}
-				value, exists := got["Environment"]
-				var want any
-				if variant == "empty_object" {
-					want = map[string]any{}
-				}
-				if !exists || !reflect.DeepEqual(value, want) {
-					t.Fatalf("environment = %#v, want %#v: %s", value, want, out)
-				}
+				assertReceiptContent(t, format, out, body)
 			})
 		}
 	}

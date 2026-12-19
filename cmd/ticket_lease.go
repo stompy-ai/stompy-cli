@@ -57,8 +57,7 @@ func newTicketLeaseCmd(action string) *cobra.Command {
 		if err != nil {
 			return err
 		}
-		if !isTableOutput() {
-			fmt.Print(getFormatter().FormatRaw(result))
+		if printTypedReceipt(result) {
 			return nil
 		}
 		if result.Status == "empty" {

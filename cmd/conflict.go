@@ -56,7 +56,7 @@ var conflictListCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
-		if printJSON(resp.WireJSON()) {
+		if printWire(resp.WireJSON()) {
 			return nil
 		}
 
@@ -101,7 +101,7 @@ var conflictGetCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
-		if printJSON(resp.WireJSON()) {
+		if printWire(resp.WireJSON()) {
 			return nil
 		}
 
@@ -182,7 +182,7 @@ var conflictResolveCmd = &cobra.Command{
 			return err
 		}
 
-		if printJSON(resp) {
+		if printTypedReceipt(resp) {
 			return nil
 		}
 		fmt.Print(resolveSummary(resp, project))

@@ -59,9 +59,7 @@ var ticketCreateCmd = &cobra.Command{
 			return err
 		}
 
-		if !isTableOutput() {
-			f := getFormatter()
-			fmt.Print(f.FormatRaw(resp))
+		if printTypedReceipt(resp) {
 			return nil
 		}
 
@@ -94,7 +92,7 @@ var ticketGetCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
-		if printJSON(resp.WireJSON()) {
+		if printWire(resp.WireJSON()) {
 			return nil
 		}
 
@@ -186,9 +184,7 @@ var ticketUpdateCmd = &cobra.Command{
 			return err
 		}
 
-		if !isTableOutput() {
-			f := getFormatter()
-			fmt.Print(f.FormatRaw(resp))
+		if printTypedReceipt(resp) {
 			return nil
 		}
 
@@ -219,7 +215,7 @@ var ticketMoveCmd = &cobra.Command{
 			return err
 		}
 
-		if printJSON(resp) {
+		if printTypedReceipt(resp) {
 			return nil
 		}
 		if resp.Unchanged {
@@ -251,7 +247,7 @@ var ticketCloseCmd = &cobra.Command{
 			return err
 		}
 
-		if printJSON(resp) {
+		if printTypedReceipt(resp) {
 			return nil
 		}
 		fmt.Printf("%s Ticket #%d closed (%s)\n", output.Success("✓"), resp.ID, output.ColorStatus(resp.Status))
@@ -278,9 +274,7 @@ var ticketBoardCmd = &cobra.Command{
 			return err
 		}
 
-		if !isTableOutput() {
-			f := getFormatter()
-			fmt.Print(f.FormatRaw(resp))
+		if printTypedReceipt(resp) {
 			return nil
 		}
 
@@ -325,7 +319,7 @@ var ticketSearchCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
-		if printJSON(resp.WireJSON()) {
+		if printWire(resp.WireJSON()) {
 			return nil
 		}
 

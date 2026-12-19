@@ -16,6 +16,7 @@ type TicketLeaseRequest struct {
 }
 
 type TicketLeaseResponse struct {
+	wireResponse
 	Status  string          `json:"status"`
 	Changed bool            `json:"changed"`
 	Via     string          `json:"via,omitempty"`

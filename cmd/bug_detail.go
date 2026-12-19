@@ -9,19 +9,16 @@ import (
 	"github.com/stompy-ai/stompy-cli/internal/output"
 )
 
-// Machine output retains environment as an object (or null), never a JSON string.
-// Missing context strings are explicit empty values; human output names them.
+// Machine formats use the public receipt. Only the table needs placeholder text.
 func formatBugDetail(formatter output.Formatter, fields []output.KeyValue, report *api.BugReportResponse) string {
 	context := []output.KeyValue{
 		{Key: "Project Name", Value: report.ProjectName},
 		{Key: "Session ID", Value: report.SessionID},
 		{Key: "Updated", Value: report.UpdatedAt},
 	}
-	if isTableOutput() {
-		for i := range context {
-			if context[i].Value == "" {
-				context[i].Value = "(not recorded)"
-			}
+	for i := range context {
+		if context[i].Value == "" {
+			context[i].Value = "(not recorded)"
 		}
 	}
 	fields = append(fields, context...)
@@ -31,21 +28,6 @@ func formatBugDetail(formatter output.Formatter, fields []output.KeyValue, repor
 		occurrences = *report.Occurrences
 	}
 	observations := map[string]any{"Reporter": bugReporterValue(report.ReporterUserID), "Occurrences": occurrences}
-	if !isTableOutput() {
-		obj := make(map[string]any, len(fields)+1)
-		for _, field := range fields {
-			obj[field.Key] = field.Value
-		}
-		for key, value := range observations {
-			obj[key] = value
-		}
-		if report.Environment == nil {
-			obj["Environment"] = nil
-		} else {
-			obj["Environment"] = report.Environment
-		}
-		return formatter.FormatRaw(obj)
-	}
 	for _, key := range []string{"Reporter", "Occurrences"} {
 		value := observations[key]
 		text := "(not recorded)"
@@ -66,7 +48,7 @@ func formatBugDetail(formatter output.Formatter, fields []output.KeyValue, repor
 }
 
 // encoding/json decodes interface numbers as float64. Preserve an internal
-// reporter ID as an integer on YAML too, without coercing anonymous or null.
+// reporter ID as an integer in the table, without coercing anonymous or null.
 func bugReporterValue(value any) any {
 	if number, ok := value.(float64); ok && number >= 1 && number <= math.MaxInt32 && number == math.Trunc(number) {
 		return int64(number)

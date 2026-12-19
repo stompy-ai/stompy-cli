@@ -29,7 +29,7 @@ var fileUploadCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
-		if printJSON(resp.WireJSON()) {
+		if printWire(resp.WireJSON()) {
 			return nil
 		}
 
@@ -68,7 +68,7 @@ var fileListCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
-		if printJSON(resp.WireJSON()) {
+		if printWire(resp.WireJSON()) {
 			return nil
 		}
 
@@ -113,7 +113,7 @@ var fileGetCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
-		if printJSON(resp.WireJSON()) {
+		if printWire(resp.WireJSON()) {
 			return nil
 		}
 
