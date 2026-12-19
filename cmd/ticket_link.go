@@ -127,7 +127,9 @@ var ticketLinkListCmd = &cobra.Command{
 		headers := []string{"LINK ID", "RELATION", "TICKET", "TITLE", "STATUS", "DIRECTION"}
 		var rows [][]string
 		for _, l := range links {
-			rows = append(rows, linkRow(l))
+			row := linkRow(l)
+			row[0] = cmp.Or(l.Kind, "ticket") + ":" + row[0]
+			rows = append(rows, row)
 		}
 
 		fmt.Print(f.FormatTable(headers, rows))
@@ -137,26 +139,30 @@ var ticketLinkListCmd = &cobra.Command{
 
 var ticketLinkRemoveCmd = &cobra.Command{
 	Use:   "remove <ticket-id> <link-id>",
-	Short: "Remove a ticket link",
+	Short: "Remove a link by ticket:N or context:N (bare N only when unambiguous)",
 	Args:  exactArgs(2),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		project, ticketID, err := linkSource(args[0])
 		if err != nil {
 			return err
 		}
-		linkID, err := strconv.Atoi(args[1])
-		if err != nil {
+		kind, number, typed := strings.Cut(args[1], ":")
+		if !typed {
+			number, kind = args[1], ""
+		}
+		linkID, err := strconv.Atoi(number)
+		if err != nil || linkID < 1 || (typed && kind != "ticket" && kind != "context") {
 			return fmt.Errorf("invalid link ID: %s", args[1])
 		}
 
-		if err := apiClient.RemoveLink(project, ticketID, linkID); err != nil {
+		if err := apiClient.RemoveLinkByKind(project, ticketID, linkID, kind); err != nil {
 			return err
 		}
 
 		if printJSON(map[string]any{"ticket_id": ticketID, "id": linkID, "status": "removed"}) {
 			return nil
 		}
-		fmt.Printf("Link %d removed from ticket #%d\n", linkID, ticketID)
+		fmt.Printf("Link %s removed from ticket #%d\n", args[1], ticketID)
 		return nil
 	},
 }
