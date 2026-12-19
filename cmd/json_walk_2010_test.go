@@ -86,6 +86,7 @@ var arguments2010 = map[string]string{
 	"context search":       "query",
 	"context unlock":       "topic --force",
 	"context update":       "topic --content value",
+	"dream disposition":    "--proposal-id af394281-412b-4574-b4b2-b6d6893752cf --revision 7 --material-hash aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa --corpus-generation 37947082-c914-4efd-a3cb-ed06ea155212 --topic-generation 9 --choice keep --operation-key review7",
 	"file delete":          "1 --confirm",
 	"file get":             "1",
 	"file list":            "",
@@ -148,6 +149,8 @@ func answer2010(name string) http.HandlerFunc {
 		return replyJSON(200, `{"status":"ok","ticket":{"id":1}}`)
 	case "conflict resolve", "conflict get":
 		return replyJSON(200, `{"id":"1","status":"resolved"}`)
+	case "dream disposition":
+		return replyJSON(200, receipt3513)
 	case "context update":
 		return replyJSON(200, `{"topic":"topic","version":"2.0"}`)
 	default:

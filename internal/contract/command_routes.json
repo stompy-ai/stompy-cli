@@ -10,6 +10,7 @@
     "project check (STOMPY-2742): reads .stompy.yaml from cwd, so the oracle's fixed args cannot drive it; it issues project info's route (GET /projects/{name}, ?owner= for shared) and its route is asserted in cmd/repomarker_test.go"
   ],
   "routes": [
+    {"capability": "dream.disposition", "command": "dream disposition", "args": ["-p", "proj", "dream", "disposition", "--proposal-id", "af394281-412b-4574-b4b2-b6d6893752cf", "--revision", "7", "--material-hash", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "--corpus-generation", "37947082-c914-4efd-a3cb-ed06ea155212", "--topic-generation", "9", "--choice", "keep", "--operation-key", "review7"], "method": "POST", "path_template": "/projects/{name}/dream/dispositions"},
     {"capability": "context.search", "command": "context search", "args": ["-p", "proj", "context", "search", "a vague query"], "method": "GET", "path_template": "/projects/{name}/search"},
     {"capability": "context.search", "command": "search", "args": ["-p", "proj", "search", "a vague query"], "method": "GET", "path_template": "/projects/{name}/search"},
     {"capability": "context.lock", "command": "context lock", "args": ["-p", "proj", "context", "lock", "topic_a", "--content", "c"], "method": "POST", "path_template": "/projects/{name}/contexts"},
