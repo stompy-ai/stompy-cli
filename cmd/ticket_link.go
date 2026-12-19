@@ -70,6 +70,11 @@ func linkRequest(cmd *cobra.Command) (api.LinkCreate, error) {
 		return req, fmt.Errorf("provide exactly one of --target or --context")
 	}
 	req.LinkType, _ = f.GetString("type")
+	// Topic edges call the same relation relates_to. Send the canonical
+	// ticket spelling so older hosts and the receipt check agree.
+	if req.LinkType == "relates_to" {
+		req.LinkType = "related"
+	}
 	if f.Changed("context") {
 		req.ContextLabel, _ = f.GetString("context")
 		req.ContextVersion, _ = f.GetString("version")
@@ -100,6 +105,7 @@ func linkRequest(cmd *cobra.Command) (api.LinkCreate, error) {
 var ticketLinkListCmd = &cobra.Command{
 	Use:   "list <ticket-id>",
 	Short: "List links for a ticket",
+	Long:  "List links for a ticket. Use the displayed ticket:N or context:N link ID with ticket link remove. JSON and YAML expose kind and id separately.",
 	Args:  exactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		project, id, err := linkSource(args[0])
@@ -138,9 +144,10 @@ var ticketLinkListCmd = &cobra.Command{
 }
 
 var ticketLinkRemoveCmd = &cobra.Command{
-	Use:   "remove <ticket-id> <link-id>",
-	Short: "Remove a link by ticket:N or context:N (bare N only when unambiguous)",
-	Args:  exactArgs(2),
+	Use:     "remove <ticket-id> <link-id>",
+	Short:   "Remove a link by ticket:N or context:N (bare N only when unambiguous)",
+	Example: "  stompy ticket link remove 7 ticket:1\n  stompy ticket link remove 7 context:1",
+	Args:    exactArgs(2),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		project, ticketID, err := linkSource(args[0])
 		if err != nil {
@@ -171,7 +178,7 @@ func init() {
 	ticketLinkAddCmd.Flags().Int("target", 0, "Target ticket ID (instead of --context)")
 	ticketLinkAddCmd.Flags().String("context", "", "Context label (instead of --target)")
 	ticketLinkAddCmd.Flags().String("version", "", "Exact context version (default latest)")
-	ticketLinkAddCmd.Flags().String("type", "", "Ticket: blocks, parent, related, duplicate. Context: requires, implements, references, updates, related")
+	ticketLinkAddCmd.Flags().String("type", "", "Ticket: blocks, parent, related, duplicate. Context: requires, implements, references, updates, related. Both accept relates_to as an alias for related.")
 
 	ticketLinkCmd.AddCommand(ticketLinkAddCmd)
 	ticketLinkCmd.AddCommand(ticketLinkListCmd)
