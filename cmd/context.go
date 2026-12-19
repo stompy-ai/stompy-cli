@@ -63,10 +63,7 @@ var contextLockCmd = &cobra.Command{
 			return nil
 		}
 
-		fmt.Printf("%s Context locked: %s (version %s)\n", output.Success("✓"), output.Teal(resp.Topic), resp.Version)
-		if resp.URL != "" {
-			fmt.Println(resp.URL)
-		}
+		printContextWrite("locked", resp.Topic, resp.Version, resp.URL, resp.WireJSON())
 		return nil
 	},
 }
@@ -205,7 +202,7 @@ var contextUpdateCmd = &cobra.Command{
 		if printJSON(resp.WireJSON()) {
 			return nil
 		}
-		fmt.Printf("%s Context updated: %s (version %s)\n", output.Success("✓"), output.Teal(resp.Topic), resp.Version)
+		printContextWrite("updated", resp.Topic, resp.Version, "", resp.WireJSON())
 		return nil
 	},
 }
