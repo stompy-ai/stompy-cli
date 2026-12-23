@@ -146,7 +146,7 @@ func (c *Client) UploadFile(project, filePath, label string) (*FileUploadRespons
 	}
 
 	start := time.Now()
-	resp, err := c.HTTPClient.Do(req)
+	resp, err := c.send(req)
 	elapsed := time.Since(start)
 	if err != nil {
 		return nil, fmt.Errorf("executing upload request: %w", err)
@@ -155,7 +155,7 @@ func (c *Client) UploadFile(project, filePath, label string) (*FileUploadRespons
 
 	respBody, err := io.ReadAll(resp.Body)
 	if err != nil {
-		return nil, fmt.Errorf("reading upload response: %w", err)
+		return nil, fmt.Errorf("reading upload response: %w", responseFailure(req.Method, err))
 	}
 	if c.Verbose {
 		fmt.Fprintf(os.Stderr, "[DEBUG] <-- %d %s (%s, %d bytes)\n", resp.StatusCode, http.StatusText(resp.StatusCode), elapsed, len(respBody))
@@ -163,7 +163,7 @@ func (c *Client) UploadFile(project, filePath, label string) (*FileUploadRespons
 	respBody = stripControls(respBody) // STOMPY-3502, after the wire byte count
 
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return nil, fileError(responseError(resp.StatusCode, respBody))
+		return nil, fileError(responseError(req.Method, resp.StatusCode, respBody))
 	}
 
 	printProjectNotice(respBody)

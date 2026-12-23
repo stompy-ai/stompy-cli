@@ -150,7 +150,7 @@ func (c *Client) UnlockContext(project, topic string, version string, force, noA
 func (c *Client) UpdateContext(project, topic string, req ContextUpdateRequest) (*ContextResponse, error) {
 	var resp ContextResponse
 	// A lost response can hide a committed edit. Replaying it could undo a later version.
-	if err := c.put(projectPath(project, fmt.Sprintf("/contexts/%s", url.PathEscape(topic))), req, &resp, false); err != nil {
+	if err := c.Put(projectPath(project, fmt.Sprintf("/contexts/%s", url.PathEscape(topic))), req, &resp); err != nil {
 		return nil, err
 	}
 	return &resp, nil

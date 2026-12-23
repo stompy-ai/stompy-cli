@@ -51,12 +51,6 @@ func NewClient(baseURL, authToken, version string, verbose bool) *Client {
 }
 
 func (c *Client) Do(method, path string, body any, params url.Values) ([]byte, int, error) {
-	return c.do(method, path, body, params, true)
-}
-
-// allowRetries is false for a name release or context edit: a timed-out DELETE may have
-// committed, and a later same-name alias must never be deleted by a retry.
-func (c *Client) do(method, path string, body any, params url.Values, allowRetries bool) ([]byte, int, error) {
 	if emptyProjectSegment(path) {
 		return nil, 0, errEmptyProject
 	}
@@ -90,7 +84,7 @@ func (c *Client) do(method, path string, body any, params url.Values, allowRetri
 	}
 
 	retries := 0
-	if allowRetries && isIdempotent(method) {
+	if isRead(method) {
 		retries = maxRetries
 	}
 
@@ -132,7 +126,7 @@ func (c *Client) do(method, path string, body any, params url.Values, allowRetri
 		}
 
 		start := time.Now()
-		resp, err := c.HTTPClient.Do(req)
+		resp, err := c.send(req)
 		elapsed := time.Since(start)
 
 		if err != nil {
@@ -146,7 +140,7 @@ func (c *Client) do(method, path string, body any, params url.Values, allowRetri
 		respBody, err := io.ReadAll(resp.Body)
 		resp.Body.Close()
 		if err != nil {
-			return nil, resp.StatusCode, fmt.Errorf("reading response body: %w", err)
+			return nil, resp.StatusCode, fmt.Errorf("reading response body: %w", responseFailure(method, err))
 		}
 		wireBytes := len(respBody)
 		respBody = stripControls(respBody) // STOMPY-3502; the debug preview below prints it
@@ -182,17 +176,10 @@ func (c *Client) do(method, path string, body any, params url.Values, allowRetri
 		}
 
 		if isRetryableStatus(resp.StatusCode) {
-			// STOMPY-2504: a 502/503/504 used to discard the body outright,
-			// hiding a deliberate STOMPY-1870 refusal (CODE_INDEX_DISABLED,
-			// BILLING_NOT_CONFIGURED, ADMISSION_BUSY, ...) behind a bare
-			// "API error 503: Service Unavailable". Parse it like any other
-			// non-2xx; a proxy's HTML 503 just leaves Detail empty and falls
-			// through to the same generic message as before.
-			apiErr := responseError(resp.StatusCode, respBody)
-			if apiErr.Detail != "" {
-				// The server already said why — retrying a deliberate
-				// refusal blindly would not help, so surface it now
-				// instead of waiting out the remaining attempts.
+			// Preserve a deliberate refusal (STOMPY-2504). Only a read
+			// with an unstructured gateway response gets another attempt.
+			apiErr := responseError(method, resp.StatusCode, respBody)
+			if !isRead(method) || apiErr.Detail != "" {
 				if apiErr.Message == "" {
 					apiErr.Message = http.StatusText(resp.StatusCode)
 				}
@@ -205,7 +192,7 @@ func (c *Client) do(method, path string, body any, params url.Values, allowRetri
 		}
 
 		if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-			apiErr := responseError(resp.StatusCode, respBody)
+			apiErr := responseError(method, resp.StatusCode, respBody)
 			if apiErr.Message == "" {
 				apiErr.Message = http.StatusText(resp.StatusCode)
 			}
@@ -231,9 +218,11 @@ func parseRetryAfterHeader(v string) time.Duration {
 	return time.Duration(secs) * time.Second
 }
 
-func isIdempotent(method string) bool {
+// A retry can overwrite a later edit or delete a recreated resource.
+// Keep new methods single-attempt unless explicitly known to be reads.
+func isRead(method string) bool {
 	switch method {
-	case http.MethodGet, http.MethodHead, http.MethodPut, http.MethodDelete, http.MethodOptions:
+	case http.MethodGet, http.MethodHead, http.MethodOptions:
 		return true
 	}
 	return false
@@ -274,11 +263,7 @@ func (c *Client) Post(path string, body any, result any) error {
 }
 
 func (c *Client) Put(path string, body any, result any) error {
-	return c.put(path, body, result, true)
-}
-
-func (c *Client) put(path string, body any, result any, allowRetries bool) error {
-	data, _, err := c.do(http.MethodPut, path, body, nil, allowRetries)
+	data, _, err := c.Do(http.MethodPut, path, body, nil)
 	if err != nil {
 		return err
 	}
@@ -290,8 +275,6 @@ func (c *Client) put(path string, body any, result any, allowRetries bool) error
 	return nil
 }
 
-// Patch sends a PATCH once (it is not in isIdempotent: a merge write is never
-// replayed by the retry loop) and decodes the JSON response.
 func (c *Client) Patch(path string, body any, result any) error {
 	data, _, err := c.Do(http.MethodPatch, path, body, nil)
 	if err != nil {

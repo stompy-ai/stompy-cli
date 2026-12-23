@@ -3,6 +3,7 @@ package api
 import (
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"strings"
 )
 
@@ -49,7 +50,7 @@ func (e *APIError) Error() string {
 
 // Keep the response for commands that expose REST JSON on refusals too.
 // The disposition writer uses code on 503 and error_code on domain refusals.
-func responseError(status int, body []byte) *APIError {
+func responseError(method string, status int, body []byte) *APIError {
 	e := &APIError{}
 	wire := struct {
 		*APIError
@@ -62,6 +63,10 @@ func responseError(status int, body []byte) *APIError {
 		_ = json.Unmarshal(wire.Code, &e.ErrorCode)
 	}
 	e.StatusCode = status
+	// A typed refusal describes a known outcome. A bare gateway error does not.
+	if !isRead(method) && isRetryableStatus(status) && e.Detail == "" && e.ErrorCode == "" {
+		e.Message = http.StatusText(status) + ". " + uncertainWrite
+	}
 	if json.Valid(body) {
 		e.payload = body
 	}

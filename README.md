@@ -123,6 +123,11 @@ your browser login to manage keys again. Existing project keys still work.
 
 ## Commands
 
+The CLI sends each REST write once. If a gateway times out or the connection
+drops, the change may already be saved. Check the current value before
+repeating the command so you don't overwrite someone else's edit. Reads can
+retry automatically.
+
 ```
 stompy
 ├── login                          # OAuth 2.0 browser login (PKCE)
