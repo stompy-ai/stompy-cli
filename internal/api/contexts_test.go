@@ -206,3 +206,21 @@ func TestMoveContext(t *testing.T) {
 		t.Errorf("TargetProject = %q, want %q", resp.TargetProject, "other")
 	}
 }
+
+func TestUpdateContextDoesNotReplayAfterGatewayTimeout(t *testing.T) {
+	calls := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		if calls == 1 {
+			// The upstream may already have committed A before another writer stored B.
+			w.WriteHeader(http.StatusGatewayTimeout)
+			return
+		}
+		json.NewEncoder(w).Encode(ContextResponse{Version: "1.2"})
+	}))
+	defer srv.Close()
+	_, err := NewClient(srv.URL, "tok", "dev", false).UpdateContext("proj", "ctx", ContextUpdateRequest{Content: "A"})
+	if err == nil || calls != 1 {
+		t.Fatalf("calls=%d, err=%v; want one attempt and the gateway failure", calls, err)
+	}
+}
