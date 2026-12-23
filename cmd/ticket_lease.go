@@ -29,7 +29,7 @@ func newTicketLeaseCmd(action string) *cobra.Command {
 		command.Flags().String("assignee", "", "Required lane to claim from")
 	}
 	command.RunE = func(cmd *cobra.Command, args []string) error {
-		project, err := getProject()
+		project, err := ticketProject(args...)
 		if err != nil {
 			return err
 		}

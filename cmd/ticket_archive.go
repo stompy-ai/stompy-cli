@@ -23,7 +23,7 @@ func newTicketArchiveCmd(action string) *cobra.Command {
 		command.Flags().Bool("confirm", false, "Execute the batch; default is a read-only preview")
 	}
 	command.RunE = func(cmd *cobra.Command, args []string) error {
-		project, err := getProject()
+		project, err := ticketProject(strings.Split(args[0], ",")...)
 		if err != nil {
 			return err
 		}
