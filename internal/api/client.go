@@ -54,7 +54,7 @@ func (c *Client) Do(method, path string, body any, params url.Values) ([]byte, i
 	return c.do(method, path, body, params, true)
 }
 
-// allowRetries is false only for a name release: a timed-out DELETE may have
+// allowRetries is false for a name release or context edit: a timed-out DELETE may have
 // committed, and a later same-name alias must never be deleted by a retry.
 func (c *Client) do(method, path string, body any, params url.Values, allowRetries bool) ([]byte, int, error) {
 	if emptyProjectSegment(path) {
@@ -274,7 +274,11 @@ func (c *Client) Post(path string, body any, result any) error {
 }
 
 func (c *Client) Put(path string, body any, result any) error {
-	data, _, err := c.Do(http.MethodPut, path, body, nil)
+	return c.put(path, body, result, true)
+}
+
+func (c *Client) put(path string, body any, result any, allowRetries bool) error {
+	data, _, err := c.do(http.MethodPut, path, body, nil, allowRetries)
 	if err != nil {
 		return err
 	}
