@@ -325,11 +325,10 @@ func (c *Client) DeleteWithResult(path string, params url.Values, result any) er
 	return nil
 }
 
-// isKeyMint is true for POST /projects/{name}/api-key: its response body holds
-// the only plaintext copy of a minted secret (STOMPY-2705), so --verbose must
-// never preview it.
+// Mint responses are show-once credentials. Never include a verbose preview.
 func isKeyMint(method, path string) bool {
-	return method == http.MethodPost && strings.HasSuffix(strings.SplitN(path, "?", 2)[0], "/api-key")
+	path, _, _ = strings.Cut(path, "?")
+	return method == http.MethodPost && (strings.HasSuffix(path, "/api-key") || path == "/account-keys")
 }
 
 // errEmptyProject refuses a project route built from an empty name (STOMPY-3482):

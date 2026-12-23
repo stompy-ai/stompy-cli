@@ -118,8 +118,12 @@ var projectListCmd = &cobra.Command{
 
 		var rows [][]string
 		for _, p := range resp.Projects {
+			name := p.Name
+			if p.Address != "" && p.Address != p.Name {
+				name = p.Address
+			}
 			row := []string{
-				p.Name,
+				name,
 				p.SchemaName,
 				p.CreatedAt.Local().Format("2006-01-02"),
 				p.Role,
