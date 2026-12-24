@@ -78,7 +78,7 @@ func Test4283MixedOwnersNeverWrite(t *testing.T) {
 
 func Test4327ServerChecksTicketAlias(t *testing.T) {
 	for _, tc := range []struct{ name, flag, owner, ref string }{
-		{"bare", "winter", "alice", "2"},
+		{"bare", "winter", "", "2"},
 		{"qualified", "@alice/winter", "alice", "OLD-2"},
 		{"owner-alias", "@ally/summer", "ally", "2"},
 	} {
