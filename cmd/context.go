@@ -465,7 +465,7 @@ func init() {
 
 	addSearchFlags(contextSearchCmd)
 
-	contextUpdateCmd.Flags().String("content", "", "New content (use @file to read from file)")
+	contextUpdateCmd.Flags().String("content", "", "Required new content (use @file or - for piped stdin)")
 	contextUpdateCmd.Flags().String("priority", "", "New priority")
 	contextUpdateCmd.Flags().String("tags", "", "New tags")
 

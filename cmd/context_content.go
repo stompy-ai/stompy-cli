@@ -2,27 +2,36 @@ package cmd
 
 import (
 	"fmt"
-	"github.com/spf13/cobra"
 	"io"
 	"os"
 	"strings"
+
+	"github.com/spf13/cobra"
 )
 
 // resolveContent reads content from --content flag, @file reference, or stdin.
 func resolveContent(cmd *cobra.Command) (string, error) {
 	contentFlag, _ := cmd.Flags().GetString("content")
 
-	// Check if stdin has data (pipe)
-	if contentFlag == "" {
-		stat, _ := os.Stdin.Stat()
-		if (stat.Mode() & os.ModeCharDevice) == 0 {
-			data, err := io.ReadAll(os.Stdin)
-			if err != nil {
-				return "", fmt.Errorf("reading stdin: %w", err)
-			}
-			return string(data), nil
+	// Lock accepts an implicit pipe. Updates replace content, so only read
+	// stdin when explicitly requested, even if a harness leaves a pipe open.
+	update := cmd.Name() == "update"
+	if update && contentFlag == "" {
+		return "", fmt.Errorf("--content is required for update (use --content - for piped stdin)")
+	}
+	if contentFlag == "" || (update && contentFlag == "-") {
+		stat, err := os.Stdin.Stat()
+		if err != nil || stat.Mode()&os.ModeCharDevice != 0 || (update && stat.Mode()&os.ModeNamedPipe == 0) {
+			return "", fmt.Errorf("--content requires text, @file or piped stdin")
 		}
-		return "", fmt.Errorf("--content flag is required (or pipe content via stdin)")
+		data, err := io.ReadAll(os.Stdin)
+		if err != nil {
+			return "", fmt.Errorf("reading stdin: %w", err)
+		}
+		if update && len(data) == 0 {
+			return "", fmt.Errorf("--content requires nonempty stdin")
+		}
+		return string(data), nil
 	}
 
 	// @file reference

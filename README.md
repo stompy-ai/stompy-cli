@@ -213,7 +213,10 @@ stompy context lock my-topic --content @notes.md
 
 # From stdin (pipe)
 cat README.md | stompy context lock readme-context
+cat README.md | stompy context update readme-context --content -
 ```
+
+Context updates require content, even with `--priority`. Use `--content -` to read a pipe explicitly.
 
 ### Smart Ticket Close
 
@@ -227,6 +230,8 @@ cat README.md | stompy context lock readme-context
 | decision | decided |
 
 ### Output Formats
+
+Human output uses plain text when stdout is redirected or `NO_COLOR` is nonempty.
 
 Use `-o json` for machine-readable results, including mutations and batch reads.
 Single-project reads retain API field names, numeric IDs and list envelopes.

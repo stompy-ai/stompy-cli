@@ -29,7 +29,7 @@ var ticketLinkAddCmd = &cobra.Command{
 			return err
 		}
 
-		req, err := linkRequest(cmd)
+		req, err := linkRequest(cmd, project)
 		if err != nil {
 			return err
 		}
@@ -63,7 +63,7 @@ var ticketLinkAddCmd = &cobra.Command{
 	},
 }
 
-func linkRequest(cmd *cobra.Command) (api.LinkCreate, error) {
+func linkRequest(cmd *cobra.Command, project string) (api.LinkCreate, error) {
 	f := cmd.Flags()
 	var req api.LinkCreate
 	if f.Changed("target") == f.Changed("context") {
@@ -88,16 +88,18 @@ func linkRequest(cmd *cobra.Command) (api.LinkCreate, error) {
 			return req, fmt.Errorf("invalid --type %q for --context (requires, implements, references, updates, related)", req.LinkType)
 		}
 	} else {
-		req.TargetID, _ = f.GetInt("target")
-		if req.TargetID <= 0 {
-			return req, fmt.Errorf("--target must be a positive ticket ID")
-		}
 		if f.Changed("version") {
 			return req, fmt.Errorf("--version requires --context")
 		}
 		if !slices.Contains([]string{"blocks", "parent", "related", "duplicate"}, req.LinkType) {
 			return req, fmt.Errorf("INVALID_LINK_TYPE: invalid --type %q for --target (blocks, parent, related, duplicate)", req.LinkType)
 		}
+		target, _ := f.GetString("target")
+		id, err := resolveTicketID(project, target)
+		if err != nil {
+			return req, fmt.Errorf("--target: %w", err)
+		}
+		req.TargetID = id
 	}
 	return req, nil
 }
@@ -175,7 +177,7 @@ var ticketLinkRemoveCmd = &cobra.Command{
 }
 
 func init() {
-	ticketLinkAddCmd.Flags().Int("target", 0, "Target ticket ID (instead of --context)")
+	ticketLinkAddCmd.Flags().String("target", "", "Target ticket ID, PREFIX-n or ticket URL (instead of --context)")
 	ticketLinkAddCmd.Flags().String("context", "", "Context label (instead of --target)")
 	ticketLinkAddCmd.Flags().String("version", "", "Exact context version (default latest)")
 	ticketLinkAddCmd.Flags().String("type", "", "Ticket: blocks, parent, related, duplicate. Context: requires, implements, references, updates, related. Both accept relates_to as an alias for related.")
