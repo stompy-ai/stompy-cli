@@ -2,7 +2,6 @@ package api
 
 import (
 	"bytes"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -186,16 +185,10 @@ func fileError(err error) error {
 	if !errors.As(err, &apiErr) {
 		return err
 	}
-	var body struct {
-		Detail struct {
-			Code    string
-			Message string
-		}
-	}
-	if json.Unmarshal(apiErr.payload, &body) == nil && body.Detail.Message != "" {
-		apiErr.Message = body.Detail.Message
+	if code, message := nestedDetail(apiErr.payload); message != "" {
+		apiErr.Message = message
 		if apiErr.ErrorCode == "" {
-			apiErr.ErrorCode = body.Detail.Code
+			apiErr.ErrorCode = code
 		}
 	}
 	return apiErr

@@ -72,3 +72,14 @@ func responseError(method string, status int, body []byte) *APIError {
 	}
 	return e
 }
+
+// File and account-key routes put the human refusal inside FastAPI's detail.
+func nestedDetail(body []byte) (string, string) {
+	var wire struct {
+		Detail struct{ Code, Message string }
+	}
+	if json.Unmarshal(body, &wire) != nil {
+		return "", ""
+	}
+	return wire.Detail.Code, wire.Detail.Message
+}

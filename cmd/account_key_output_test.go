@@ -1,8 +1,10 @@
 package cmd
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -68,4 +70,68 @@ func TestAccountKeySecretOnly(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestAccountKeyNestedRefusal(t *testing.T) {
+	defer resetLifecycleFlags(t, rootCmd)
+	for _, tc := range []struct {
+		name          string
+		args          []string
+		status        int
+		code, message string
+	}{
+		{"list", []string{"list"}, 403, "INTERACTIVE_REQUIRED", "Sign in to manage keys."},
+		{"picker", []string{"create", "Pi", "--select", "foo", "--secret-only"}, 503, "KEY_SERVICE_UNAVAILABLE", "Could not verify key access."},
+		{"mint", []string{"create", "Pi", "--all", "--secret-only"}, 409, "SCOPE_CHANGED", "Project access changed. Start over."},
+		{"revoke", []string{"revoke", accountID}, 404, "KEY_NOT_FOUND", "Key not found."},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			body := fmt.Sprintf(`{"detail":{"code":%q,"message":%q}}`, tc.code, tc.message)
+			out, requests, err := runCLI(t, replyJSON(tc.status, body), append([]string{"account-key"}, tc.args...)...)
+			want := fmt.Sprintf("API error %d [%s]: %s", tc.status, tc.code, tc.message)
+			if err == nil || err.Error() != want || out != "" || len(requests) != 1 {
+				t.Fatalf("err=%v stdout=%q requests=%d", err, out, len(requests))
+			}
+		})
+	}
+}
+
+func TestAccountKeyProjectLabels(t *testing.T) {
+	defer resetLifecycleFlags(t, rootCmd)
+	for _, tc := range []struct {
+		name, projects string
+		want           string
+	}{
+		{"empty", `[]`, "No projects left"},
+		{"one", `[{"address":null,"ref":"opaque"}]`, "1 project cannot be named right now"},
+		{"mixed", `[{"address":null},{"address":"alice/foo"},{"address":null}]`, "selected (alice/foo) 2 projects cannot be named right now"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			body := `{"keys":[{"id":"` + accountID + `","name":"Pi","scope":"selected","access":"read","status":"active","projects":` + tc.projects + `}]}`
+			out, _, err := runCLI(t, replyJSON(200, body), "account-key", "list")
+			if err != nil || strings.Contains(out, "opaque") {
+				t.Fatal(err, out)
+			}
+			// Read the Projects column across wrapped table rows.
+			var words []string
+			for _, line := range strings.Split(out, "\n") {
+				cells := strings.Split(line, "│")
+				if len(cells) > 4 && !strings.Contains(line, "PROJECTS") {
+					words = append(words, strings.Fields(cells[4])...)
+				}
+			}
+			if got := strings.Join(words, " "); got != tc.want {
+				t.Fatalf("projects %q, want %q", got, tc.want)
+			}
+			raw, _, err := runCLI(t, replyJSON(200, body), "account-key", "list", "-o", "json")
+			if err != nil || !jsonEqualForKeyList(raw, body) {
+				t.Fatalf("JSON receipt changed: %v %s", err, raw)
+			}
+		})
+	}
+}
+
+func jsonEqualForKeyList(a, b string) bool {
+	var x, y any
+	return json.Unmarshal([]byte(a), &x) == nil && json.Unmarshal([]byte(b), &y) == nil && reflect.DeepEqual(x, y)
 }

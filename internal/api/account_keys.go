@@ -101,7 +101,22 @@ func (c *Client) RevokeAccountKey(id string) error {
 	return err
 }
 
-// Do not echo server-provided text on a credential-issuing request.
+// Only the two public refusal fields may be displayed. Reject a misplaced
+// credential even if the server returned it in a structured error.
+func accountKeyRefusal(status int, body []byte) *APIError {
+	code, message := nestedDetail(body)
+	if code == "" || message == "" {
+		return nil
+	}
+	for _, prefix := range []string{"sak_", "spk_"} {
+		if strings.Contains(code, prefix) || strings.Contains(message, prefix) {
+			return &APIError{StatusCode: status, Message: http.StatusText(status)}
+		}
+	}
+	return &APIError{StatusCode: status, ErrorCode: code, Message: message}
+}
+
+// Fall back to local advice for unstructured mint errors.
 func accountMintError(status int) error {
 	msg := http.StatusText(status)
 	switch status {

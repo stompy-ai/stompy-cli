@@ -88,6 +88,33 @@ func createAccountKey(cmd *cobra.Command, args []string) error {
 	return nil
 }
 
+func accountKeyProjects(key api.AccountKey) string {
+	if key.Scope != "selected" {
+		return key.Scope
+	}
+	if len(key.Projects) == 0 {
+		return "No projects left"
+	}
+	var labels []string
+	for _, project := range key.Projects {
+		if project.Address != "" {
+			labels = append(labels, project.Address)
+		}
+	}
+	if n := len(key.Projects) - len(labels); n > 0 {
+		noun := "projects"
+		if n == 1 {
+			noun = "project"
+		}
+		note := fmt.Sprintf("%d %s cannot be named right now", n, noun)
+		if len(labels) == 0 {
+			return note
+		}
+		return "selected (" + strings.Join(labels, ", ") + ")\n" + note
+	}
+	return "selected (" + strings.Join(labels, ", ") + ")"
+}
+
 func listAccountKeys(_ *cobra.Command, _ []string) error {
 	var raw json.RawMessage
 	if err := apiClient.Get("/account-keys", nil, &raw); err != nil {
@@ -102,15 +129,7 @@ func listAccountKeys(_ *cobra.Command, _ []string) error {
 	}
 	var rows [][]string
 	for _, key := range response.Keys {
-		scope := key.Scope
-		if scope == "selected" {
-			var addresses []string
-			for _, project := range key.Projects {
-				addresses = append(addresses, project.Address)
-			}
-			scope = "selected (" + strings.Join(addresses, ", ") + ")"
-		}
-		rows = append(rows, []string{key.ID, key.Name, key.Access, scope, key.Status, key.ExpiresAt})
+		rows = append(rows, []string{key.ID, key.Name, key.Access, accountKeyProjects(key), key.Status, key.ExpiresAt})
 	}
 	if len(rows) == 0 {
 		fmt.Println("No account keys.")

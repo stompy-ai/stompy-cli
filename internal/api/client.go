@@ -54,6 +54,7 @@ func (c *Client) Do(method, path string, body any, params url.Values) ([]byte, i
 	if emptyProjectSegment(path) {
 		return nil, 0, errEmptyProject
 	}
+	accountKeys := path == "/account-keys" || strings.HasPrefix(path, "/account-keys/")
 	accountMint := method == http.MethodPost && path == "/account-keys"
 	verbose := c.Verbose && !accountMint
 	u := c.BaseURL + path
@@ -149,6 +150,13 @@ func (c *Client) Do(method, path string, body any, params url.Values) ([]byte, i
 				return nil, resp.StatusCode, fmt.Errorf("incomplete account key receipt. %s", uncertainWrite)
 			}
 			return nil, resp.StatusCode, fmt.Errorf("reading response body: %w", responseFailure(method, err))
+		}
+		// A typed refusal also ends a read on 503. Never hand a mint body
+		// to the generic error decoder, which can retain and print raw JSON.
+		if accountKeys && resp.StatusCode >= 400 {
+			if refusal := accountKeyRefusal(resp.StatusCode, stripControls(respBody)); refusal != nil {
+				return nil, resp.StatusCode, refusal
+			}
 		}
 		// A mint receipt can contain a bearer secret. Never pass it through
 		// debug previews, notices, generic error payloads or response headers.
