@@ -14,6 +14,10 @@ func parseTicketRef(arg string) (int, string, error) {
 	if err != nil {
 		return 0, "", err
 	}
+	return parseTicketNumber(s)
+}
+
+func parseTicketNumber(s string) (int, string, error) {
 	if n, err := strconv.Atoi(s); err == nil {
 		if n <= 0 {
 			return 0, "", fmt.Errorf("ticket ID must be a positive integer")
@@ -22,7 +26,7 @@ func parseTicketRef(arg string) (int, string, error) {
 	}
 	m := prefixedTicketRef.FindStringSubmatch(s)
 	if m == nil {
-		return 0, "", fmt.Errorf("invalid ticket ID %q: use 42, PREFIX-42 or the ticket URL", arg)
+		return 0, "", fmt.Errorf("invalid ticket ID %q: use 42, PREFIX-42 or the ticket URL", s)
 	}
 	n, err := strconv.Atoi(m[2])
 	if err != nil || n <= 0 {
@@ -34,12 +38,27 @@ func parseTicketRef(arg string) (int, string, error) {
 // resolveTicketID returns the numeric id for a reference in project. A prefixed
 // reference is used only when the project's ticket with that number reports that
 // display_id, so OTHER-12 never acts on ticket 12 of the project -p names.
-// minimal: verified by one extra read; revisit when REST resolves ticket refs
-// server-side as MCP does (coerce_ticket_ref).
 func resolveTicketID(project, arg string) (int, error) {
-	id, display, err := parseTicketRef(arg)
-	if err != nil || display == "" {
-		return id, err
+	scope, ref, err := ticketAddress(arg)
+	if err != nil {
+		return 0, err
+	}
+	id, display, err := parseTicketNumber(ref)
+	if err != nil {
+		return 0, err
+	}
+	if scope != "" && scope != project {
+		ticket, err := apiClient.GetTicketByRef(project, ticketLookupURL(arg))
+		if err != nil {
+			return 0, fmt.Errorf("cannot verify ticket URL for %q in %q: %w", scope, project, err)
+		}
+		if ticket.ID != id {
+			return 0, fmt.Errorf("server did not confirm ticket %d in %q", id, project)
+		}
+		return id, nil
+	}
+	if display == "" {
+		return id, nil
 	}
 	t, err := apiClient.GetTicket(project, id)
 	if err != nil {

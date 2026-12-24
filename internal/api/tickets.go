@@ -212,8 +212,13 @@ func (c *Client) ListTickets(project string, status, ticketType, priority, assig
 }
 
 func (c *Client) GetTicket(project string, id int) (*TicketResponse, error) {
+	return c.GetTicketByRef(project, strconv.Itoa(id))
+}
+
+// GetTicketByRef sends the reference as one segment to the configured API.
+func (c *Client) GetTicketByRef(project, ref string) (*TicketResponse, error) {
 	var resp TicketResponse
-	if err := c.Get(projectPath(project, fmt.Sprintf("/tickets/%d", id)), nil, &resp); err != nil {
+	if err := c.Get(projectPath(project, "/tickets/"+url.PathEscape(ref)), nil, &resp); err != nil {
 		return nil, err
 	}
 	return &resp, nil
