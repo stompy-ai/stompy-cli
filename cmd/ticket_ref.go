@@ -7,12 +7,13 @@ import (
 	"strings"
 )
 
-// A ticket reference is a number, PREFIX-n, or a ticket URL ending in /t/PREFIX-n:
-// the forms MCP accepts and the board and ticket URLs print (STOMPY-4192).
-var prefixedTicketRef = regexp.MustCompile(`(?i)^(?:https?://\S*/t/)?([a-z][a-z0-9_]*)-([0-9]+)/?$`)
+var prefixedTicketRef = regexp.MustCompile(`(?i)^([a-z][a-z0-9_]*)-([0-9]+)/?$`)
 
 func parseTicketRef(arg string) (int, string, error) {
-	s := strings.TrimSpace(arg)
+	_, s, err := ticketAddress(arg)
+	if err != nil {
+		return 0, "", err
+	}
 	if n, err := strconv.Atoi(s); err == nil {
 		if n <= 0 {
 			return 0, "", fmt.Errorf("ticket ID must be a positive integer")
@@ -55,7 +56,7 @@ func resolveTicketID(project, arg string) (int, error) {
 
 // projectTicket resolves the -p project and a positional ticket reference in it.
 func projectTicket(arg string) (string, int, error) {
-	project, err := getProject()
+	project, err := ticketProject(arg)
 	if err != nil {
 		return "", 0, err
 	}

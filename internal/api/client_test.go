@@ -360,22 +360,23 @@ func TestClient_Do_ExhaustsRetries(t *testing.T) {
 	}
 }
 
-func TestIsIdempotent(t *testing.T) {
+func TestIsRead(t *testing.T) {
 	tests := []struct {
 		method string
 		want   bool
 	}{
 		{http.MethodGet, true},
 		{http.MethodHead, true},
-		{http.MethodPut, true},
-		{http.MethodDelete, true},
+		{http.MethodPut, false},
+		{http.MethodDelete, false},
 		{http.MethodOptions, true},
 		{http.MethodPost, false},
 		{http.MethodPatch, false},
+		{"UNKNOWN", false},
 	}
 	for _, tt := range tests {
-		if got := isIdempotent(tt.method); got != tt.want {
-			t.Errorf("isIdempotent(%q) = %v, want %v", tt.method, got, tt.want)
+		if got := isRead(tt.method); got != tt.want {
+			t.Errorf("isRead(%q) = %v, want %v", tt.method, got, tt.want)
 		}
 	}
 }

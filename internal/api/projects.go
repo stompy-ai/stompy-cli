@@ -27,6 +27,7 @@ type ProjectResponse struct {
 	NowCalled         string        `json:"now_called,omitempty"`
 	EnrichmentWarning string        `json:"enrichment_warning,omitempty"`
 	Name              string        `json:"name"`
+	Address           string        `json:"address,omitempty"`
 	SchemaName        string        `json:"schema_name"`
 	CreatedAt         time.Time     `json:"created_at"`
 	Role              string        `json:"role"`

@@ -100,26 +100,50 @@ stompy logout    # Clear stored tokens
 
 Tokens are stored in `~/.stompy/config.yaml` and auto-refresh when expired.
 
-### API Key (CI/CD)
+### Account keys for unattended clients
+
+Sign in to manage keys. Select your own project by name or use an address
+from `stompy project list`, such as `alice/bar` or `@alice/bar`. If a name is
+ambiguous, the command lists the addresses you can choose from.
+Create the key in a private terminal and store the secret immediately.
+You can retrieve its ID later, but the secret appears only once.
 
 ```bash
-# Environment variable
-export STOMPY_API_KEY=sk-your-api-key
-stompy project list
-
-# Or flag
-stompy --api-key sk-your-api-key project list
-
-# Or config
-stompy config set api_key sk-your-api-key
+stompy account-key create Pi --select foo --select alice/bar
+stompy account-key list
+stompy account-key revoke <id>
 ```
 
+By default, creation requires a terminal on stdout. For scripts, use
+`--secret-only` to send just the new secret and a newline directly to your
+secret manager. With `-o json` or `-o yaml` the value is a quoted string.
+Keep shell tracing and CI logging off. If the receipt is lost, check `stompy account-key list`
+and revoke the lost key before trying again.
+
+The default is read-only. Add `--write` to allow changes within your current
+project role. Use `--all` instead of `--select` to include future projects and
+user-global reads. Set an optional deadline with `--expires-at` in RFC3339 format.
+
+On the device, inject the secret through `STOMPY_API_KEY` and run
+`stompy project list -o json`. The `--api-key` flag takes precedence over that
+variable. A refused key ends the command. Clear the variable before using
+your browser login to manage keys again. Existing project keys still work.
+
 ## Commands
+
+The CLI sends each REST write once. If a gateway times out or the connection
+drops, the change may already be saved. Check the current value before
+repeating the command so you don't overwrite someone else's edit. Reads can
+retry automatically.
 
 ```
 stompy
 ├── login                          # OAuth 2.0 browser login (PKCE)
 ├── logout                         # Clear stored tokens
+├── account-key
+│   ├── create <name>              # Select projects or use --all
+│   ├── list                       # Show metadata and IDs
+│   └── revoke <id>                # Revoke one key
 ├── whoami                         # Show auth status
 ├── project
 │   ├── create <name>              # Create project

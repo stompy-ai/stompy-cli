@@ -18,7 +18,7 @@ func init() {
 }
 
 func runTicketAudit(cmd *cobra.Command, args []string) error {
-	project, err := getProject()
+	project, err := ticketProject(args...)
 	if err != nil {
 		return err
 	}

@@ -24,12 +24,17 @@ var ticketLinkAddCmd = &cobra.Command{
 	Example: "  stompy ticket link add 7 --context rules --type requires --version v1.10",
 	Args:    exactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
-		project, id, err := linkSource(args[0])
+		target, _ := cmd.Flags().GetString("target")
+		project, err := ticketProject(args[0], target)
+		if err != nil {
+			return err
+		}
+		id, err := resolveTicketID(project, args[0])
 		if err != nil {
 			return err
 		}
 
-		req, err := linkRequest(cmd)
+		req, err := linkRequest(cmd, project)
 		if err != nil {
 			return err
 		}
@@ -63,7 +68,7 @@ var ticketLinkAddCmd = &cobra.Command{
 	},
 }
 
-func linkRequest(cmd *cobra.Command) (api.LinkCreate, error) {
+func linkRequest(cmd *cobra.Command, project string) (api.LinkCreate, error) {
 	f := cmd.Flags()
 	var req api.LinkCreate
 	if f.Changed("target") == f.Changed("context") {
@@ -88,7 +93,12 @@ func linkRequest(cmd *cobra.Command) (api.LinkCreate, error) {
 			return req, fmt.Errorf("invalid --type %q for --context (requires, implements, references, updates, related)", req.LinkType)
 		}
 	} else {
-		req.TargetID, _ = f.GetInt("target")
+		ref, _ := f.GetString("target")
+		id, err := resolveTicketID(project, ref)
+		if err != nil {
+			return req, err
+		}
+		req.TargetID = id
 		if req.TargetID <= 0 {
 			return req, fmt.Errorf("--target must be a positive ticket ID")
 		}
@@ -175,7 +185,7 @@ var ticketLinkRemoveCmd = &cobra.Command{
 }
 
 func init() {
-	ticketLinkAddCmd.Flags().Int("target", 0, "Target ticket ID (instead of --context)")
+	ticketLinkAddCmd.Flags().String("target", "", "Target ticket ID or URL (instead of --context)")
 	ticketLinkAddCmd.Flags().String("context", "", "Context label (instead of --target)")
 	ticketLinkAddCmd.Flags().String("version", "", "Exact context version (default latest)")
 	ticketLinkAddCmd.Flags().String("type", "", "Ticket: blocks, parent, related, duplicate. Context: requires, implements, references, updates, related. Both accept relates_to as an alias for related.")

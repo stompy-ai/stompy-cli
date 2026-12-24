@@ -44,7 +44,7 @@ var projectCreateCmd = &cobra.Command{
 		// `project set-metadata` sends (STOMPY-3370).
 		if purpose != "" {
 			if _, err := apiClient.SetProjectMetadata(resp.Name, api.ProjectMetadataUpdate{Purpose: &purpose}); err != nil {
-				return fmt.Errorf("project %q was created, but setting its purpose failed (retry with `stompy project set-metadata %s --purpose ...`): %w",
+				return fmt.Errorf("project %q was created, but its purpose was not confirmed (check it before using `stompy project set-metadata %s --purpose ...`): %w",
 					resp.Name, resp.Name, err)
 			}
 			fields = append(fields, output.KeyValue{Key: "Purpose", Value: purpose})
@@ -118,8 +118,12 @@ var projectListCmd = &cobra.Command{
 
 		var rows [][]string
 		for _, p := range resp.Projects {
+			name := p.Name
+			if p.Address != "" && p.Address != p.Name {
+				name = p.Address
+			}
 			row := []string{
-				p.Name,
+				name,
 				p.SchemaName,
 				p.CreatedAt.Local().Format("2006-01-02"),
 				p.Role,

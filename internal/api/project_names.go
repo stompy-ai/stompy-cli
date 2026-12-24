@@ -40,7 +40,7 @@ func (c *Client) GetProjectAliases(project string) (*ProjectAliases, error) {
 
 func (c *Client) ReleaseProjectName(project, alias string) (*ProjectNameResult, error) {
 	var result ProjectNameResult
-	data, _, err := c.do(http.MethodDelete, projectPath(project, "/aliases/"+url.PathEscape(alias)), nil, nil, false)
+	data, _, err := c.Do(http.MethodDelete, projectPath(project, "/aliases/"+url.PathEscape(alias)), nil, nil)
 	if err != nil {
 		return nil, err
 	}
