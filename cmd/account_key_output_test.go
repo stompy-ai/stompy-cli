@@ -7,6 +7,8 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/stompy-ai/stompy-cli/internal/api"
 )
 
 func TestAccountKeyRedirectRequiresOptIn(t *testing.T) {
@@ -104,7 +106,7 @@ func TestAccountKeyProjectLabels(t *testing.T) {
 	}{
 		{"empty", `[]`, "No projects left"},
 		{"one", `[{"address":null,"ref":"opaque"}]`, "1 project cannot be named right now"},
-		{"mixed", `[{"address":null},{"address":"alice/foo"},{"address":null}]`, "selected (alice/foo) 2 projects cannot be named right now"},
+		{"mixed", `[{"address":null},{"address":"alice/foo"},{"address":null}]`, "selected (alice/foo)\n2 projects cannot be named right now"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			body := `{"keys":[{"id":"` + accountID + `","name":"Pi","scope":"selected","access":"read","status":"active","projects":` + tc.projects + `}]}`
@@ -112,15 +114,11 @@ func TestAccountKeyProjectLabels(t *testing.T) {
 			if err != nil || strings.Contains(out, "opaque") {
 				t.Fatal(err, out)
 			}
-			// Read the Projects column across wrapped table rows.
-			var words []string
-			for _, line := range strings.Split(out, "\n") {
-				cells := strings.Split(line, "│")
-				if len(cells) > 4 && !strings.Contains(line, "PROJECTS") {
-					words = append(words, strings.Fields(cells[4])...)
-				}
+			key := api.AccountKey{Scope: "selected"}
+			if err := json.Unmarshal([]byte(tc.projects), &key.Projects); err != nil {
+				t.Fatal(err)
 			}
-			if got := strings.Join(words, " "); got != tc.want {
+			if got := accountKeyProjects(key); got != tc.want {
 				t.Fatalf("projects %q, want %q", got, tc.want)
 			}
 			raw, _, err := runCLI(t, replyJSON(200, body), "account-key", "list", "-o", "json")
