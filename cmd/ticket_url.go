@@ -82,8 +82,8 @@ func ticketLookupURL(arg string) string {
 	return u.String()
 }
 
-// Keep the owner's scope when -p supplies only a name. The server verifies
-// every different spelling against this route before we use a numeric ID.
+// An explicit bare -p selects the caller's own project. Never borrow an
+// owner from a URL. resolveTicketID verifies different spellings there.
 func ticketProject(args ...string) (string, error) {
 	var project string
 	if rootCmd.PersistentFlags().Changed("project") {
@@ -110,9 +110,7 @@ func ticketProject(args ...string) (string, error) {
 			continue
 		}
 		flagOwner, flagName, hasOwner := strings.Cut(project, "/")
-		if !hasOwner {
-			project = owner + "/" + project
-		} else if !strings.EqualFold(owner, flagOwner) && !strings.EqualFold(name, flagName) {
+		if hasOwner && !strings.EqualFold(owner, flagOwner) && !strings.EqualFold(name, flagName) {
 			return "", fmt.Errorf("ticket URL names %q but the selected project is %q", scope, project)
 		}
 	}
