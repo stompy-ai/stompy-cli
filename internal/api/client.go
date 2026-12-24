@@ -54,6 +54,8 @@ func (c *Client) Do(method, path string, body any, params url.Values) ([]byte, i
 	if emptyProjectSegment(path) {
 		return nil, 0, errEmptyProject
 	}
+	accountMint := method == http.MethodPost && path == "/account-keys"
+	verbose := c.Verbose && !accountMint
 	u := c.BaseURL + path
 	if len(params) > 0 {
 		sep := "?"
@@ -72,7 +74,7 @@ func (c *Client) Do(method, path string, body any, params url.Values) ([]byte, i
 		}
 	}
 
-	if c.Verbose {
+	if verbose {
 		fmt.Fprintf(os.Stderr, "[DEBUG] --> %s %s\n", method, u)
 		if len(reqBytes) > 0 {
 			preview := string(reqBytes)
@@ -96,7 +98,7 @@ func (c *Client) Do(method, path string, body any, params url.Values) ([]byte, i
 			if retryAfter > 0 {
 				delay = retryAfter
 			}
-			if c.Verbose {
+			if verbose {
 				fmt.Fprintf(os.Stderr, "[DEBUG]     Retry %d/%d after %s\n", attempt, retries, delay)
 			}
 			time.Sleep(delay)
@@ -130,7 +132,10 @@ func (c *Client) Do(method, path string, body any, params url.Values) ([]byte, i
 		elapsed := time.Since(start)
 
 		if err != nil {
-			if c.Verbose {
+			if accountMint {
+				return nil, 0, fmt.Errorf("account key request failed. %s", uncertainWrite)
+			}
+			if verbose {
 				fmt.Fprintf(os.Stderr, "[DEBUG] <-- ERROR after %s: %v\n", elapsed, err)
 			}
 			lastErr = fmt.Errorf("executing request: %w", err)
@@ -140,7 +145,19 @@ func (c *Client) Do(method, path string, body any, params url.Values) ([]byte, i
 		respBody, err := io.ReadAll(resp.Body)
 		resp.Body.Close()
 		if err != nil {
+			if accountMint {
+				return nil, resp.StatusCode, fmt.Errorf("incomplete account key receipt. %s", uncertainWrite)
+			}
 			return nil, resp.StatusCode, fmt.Errorf("reading response body: %w", responseFailure(method, err))
+		}
+		// A mint receipt can contain a bearer secret. Never pass it through
+		// debug previews, notices, generic error payloads or response headers.
+		if accountMint {
+			if resp.StatusCode != http.StatusCreated {
+				return nil, resp.StatusCode, accountMintError(resp.StatusCode)
+			}
+			c.NoCache = false
+			return stripControls(respBody), resp.StatusCode, nil
 		}
 		wireBytes := len(respBody)
 		respBody = stripControls(respBody) // STOMPY-3502; the debug preview below prints it
@@ -148,7 +165,7 @@ func (c *Client) Do(method, path string, body any, params url.Values) ([]byte, i
 		// Reset NoCache after each successful response
 		c.NoCache = false
 
-		if c.Verbose {
+		if verbose {
 			fmt.Fprintf(os.Stderr, "[DEBUG] <-- %d %s (%s, %d bytes)\n", resp.StatusCode, http.StatusText(resp.StatusCode), elapsed, wireBytes)
 			if xCache := resp.Header.Get("X-Cache"); xCache != "" {
 				fmt.Fprintf(os.Stderr, "[DEBUG]     X-Cache: %s\n", xCache)

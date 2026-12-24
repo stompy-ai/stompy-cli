@@ -54,6 +54,7 @@ func TestAccountKeyCommands(t *testing.T) {
 			args := []string{}
 			if name == "create" {
 				args = []string{"Pi"}
+				c.Flags().Set("secret-only", "true")
 				if err := c.Flags().Set("select", "alice/foo"); err != nil {
 					t.Fatal(err)
 				}
@@ -116,7 +117,7 @@ func TestAccountKeyExplicitScope(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			c, _, _ := newAccountKeyCmd().Find([]string{"create"})
-			if err := c.ParseFlags(tc.args); err != nil {
+			if err := c.ParseFlags(append(tc.args, "--secret-only")); err != nil {
 				t.Fatal(err)
 			}
 			calls := 0
@@ -153,7 +154,7 @@ func TestAccountKeyNoRetry(t *testing.T) {
 				w.WriteHeader(503)
 			})()
 			if name == "create" {
-				if err := c.ParseFlags([]string{"--all", "--write"}); err != nil {
+				if err := c.ParseFlags([]string{"--all", "--write", "--secret-only"}); err != nil {
 					t.Fatal(err)
 				}
 			}

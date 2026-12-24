@@ -61,6 +61,9 @@ func invoke2010(t *testing.T, handler http.HandlerFunc, args ...string) (string,
 
 var arguments2010 = map[string]string{
 	"login": "", "update": "",
+	"account-key create":   "Pi --all --secret-only",
+	"account-key list":     "",
+	"account-key revoke":   accountID,
 	"board post":           "--body hello",
 	"board read":           "",
 	"bug get":              "1",
@@ -137,6 +140,12 @@ var arguments2010 = map[string]string{
 
 func answer2010(name string) http.HandlerFunc {
 	switch name {
+	case "account-key create":
+		return replyJSON(201, `{"key":{"id":"`+accountID+`"},"secret":"sak_synthetic"}`)
+	case "account-key list":
+		return replyJSON(200, `{"keys":[]}`)
+	case "account-key revoke":
+		return replyJSON(204, "")
 	case "context explore", "context dashboard", "context batch", "project brief":
 		return replyMCPText("project: proj\nresults:\n  topic:\n    version: \"1.0\"\n    found: true")
 	case "project rename", "project release-name", "project aliases", "project check":

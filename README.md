@@ -102,7 +102,9 @@ Tokens are stored in `~/.stompy/config.yaml` and auto-refresh when expired.
 
 ### Account keys for unattended clients
 
-Sign in to manage keys. Use the exact addresses from `stompy project list`.
+Sign in to manage keys. Select your own project by name or use an address
+from `stompy project list`, such as `alice/bar` or `@alice/bar`. If a name is
+ambiguous, the command lists the addresses you can choose from.
 Create the key in a private terminal and store the secret immediately.
 You can retrieve its ID later, but the secret appears only once.
 
@@ -111,6 +113,12 @@ stompy account-key create Pi --select foo --select alice/bar
 stompy account-key list
 stompy account-key revoke <id>
 ```
+
+By default, creation requires a terminal on stdout. For scripts, use
+`--secret-only` to send just the new secret and a newline directly to your
+secret manager. With `-o json` or `-o yaml` the value is a quoted string.
+Keep shell tracing and CI logging off. If the receipt is lost, check `stompy account-key list`
+and revoke the lost key before trying again.
 
 The default is read-only. Add `--write` to allow changes within your current
 project role. Use `--all` instead of `--select` to include future projects and

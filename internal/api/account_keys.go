@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"regexp"
+	"strings"
 )
 
 type KeyChoice struct {
@@ -11,26 +12,72 @@ type KeyChoice struct {
 	Ref     string
 }
 
+// AccountKeyRefs binds visible addresses to the current picker snapshot. A
+// bare personal row needs /auth/me only to disambiguate or qualify its owner.
 func (c *Client) AccountKeyRefs(addresses []string) ([]string, error) {
 	var result struct{ Projects []KeyChoice }
 	if err := c.Get("/account-keys/projects", nil, &result); err != nil {
 		return nil, err
 	}
+	byName := make(map[string][]KeyChoice)
+	byAddress := make(map[string]KeyChoice)
+	for _, p := range result.Projects {
+		if p.Address == "" || p.Ref == "" {
+			return nil, fmt.Errorf("incomplete project picker response")
+		}
+		address := strings.TrimPrefix(p.Address, "@")
+		if _, dup := byAddress[address]; dup {
+			return nil, fmt.Errorf("ambiguous project address %q", address)
+		}
+		byAddress[address] = p
+		_, name, qualified := splitOwner(p.Address)
+		if !qualified {
+			name = p.Address
+		}
+		byName[name] = append(byName[name], p)
+	}
+
+	var me struct{ Handle string }
 	refs := make([]string, 0, len(addresses))
 	seen := map[string]bool{}
 	for _, address := range addresses {
-		var ref string
-		for _, project := range result.Projects {
-			if address != project.Address {
-				continue
-			}
-			if ref != "" {
-				return nil, fmt.Errorf("ambiguous project address %q", address)
-			}
-			ref = project.Ref
+		owner, name, qualified := splitOwner(address)
+		if !qualified {
+			name = address
 		}
-		if ref == "" || seen[ref] {
-			return nil, fmt.Errorf("choose a distinct accessible project address for %q", address)
+		project, found := byAddress[strings.TrimPrefix(address, "@")]
+		candidates := byName[name]
+		_, personal := byAddress[name]
+		if personal && ((qualified && !found) || (!qualified && len(candidates) > 1)) && me.Handle == "" {
+			if err := c.Get("/auth/me", nil, &me); err != nil {
+				return nil, err
+			}
+			if me.Handle == "" {
+				return nil, fmt.Errorf("could not verify your project handle")
+			}
+		}
+		if !qualified && len(candidates) > 1 {
+			options := make([]string, 0, len(candidates))
+			for _, p := range candidates {
+				if p.Address == name {
+					p.Address = "@" + me.Handle + "/" + name
+				}
+				options = append(options, p.Address)
+			}
+			return nil, fmt.Errorf("ambiguous project %q, choose one of %s", address, strings.Join(options, ", "))
+		}
+		if qualified && !found && personal && owner != "" && owner == me.Handle {
+			project, found = byAddress[name]
+		}
+		if !qualified && !found && len(candidates) == 1 {
+			return nil, fmt.Errorf("use the shared project address %q", candidates[0].Address)
+		}
+		if !found || (!qualified && strings.HasPrefix(address, "@")) {
+			return nil, fmt.Errorf("project %q not found", address)
+		}
+		ref := project.Ref
+		if seen[ref] {
+			return nil, fmt.Errorf("choose a distinct accessible project for %q", address)
 		}
 		seen[ref] = true
 		refs = append(refs, ref)
@@ -50,6 +97,22 @@ func (c *Client) RevokeAccountKey(id string) error {
 	if !accountKeyID.MatchString(id) {
 		return fmt.Errorf("expected a key ID from stompy account-key list")
 	}
-	_, _, err := c.do(http.MethodDelete, "/account-keys/"+id, nil, nil, false)
+	_, _, err := c.Do(http.MethodDelete, "/account-keys/"+id, nil, nil)
 	return err
+}
+
+// Do not echo server-provided text on a credential-issuing request.
+func accountMintError(status int) error {
+	msg := http.StatusText(status)
+	switch status {
+	case 401, 403:
+		msg = "sign in with stompy login to manage keys"
+	case 409:
+		msg = "check the key limit and current project access before trying again"
+	case 422:
+		msg = "check the key name, project selection and expiry"
+	default:
+		msg += ". " + uncertainWrite
+	}
+	return &APIError{StatusCode: status, Message: msg}
 }

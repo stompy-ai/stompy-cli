@@ -9,18 +9,20 @@ import (
 
 	"github.com/spf13/cobra"
 	"github.com/stompy-ai/stompy-cli/internal/api"
+	"golang.org/x/term"
 )
 
 func newAccountKeyCmd() *cobra.Command {
 	parent := &cobra.Command{Use: "account-key", Short: "Manage account API keys with your signed-in account"}
-	create := &cobra.Command{Use: "create <name>", Short: "Create a read-only key by default and show the secret once", Args: cobra.ExactArgs(1),
+	create := &cobra.Command{Use: "create <name>", Short: "Create a read-only key by default and show the secret once", Args: exactArgs(1),
 		Example: "  stompy account-key create Pi --select foo --select alice/bar\n  stompy account-key create Backup --all --expires-at 2027-02-01T00:00:00Z", RunE: createAccountKey}
-	create.Flags().StringArray("select", nil, "Exact project address, repeat for more projects")
+	create.Flags().StringArray("select", nil, "Project name or owner/name from project list, repeat for more projects")
+	create.Flags().Bool("secret-only", false, "Allow redirected output and print just the secret for a script")
 	create.Flags().Bool("all", false, "Include current and future accessible projects and user-global reads")
 	create.Flags().Bool("write", false, "Allow project writes within your current role")
 	create.Flags().String("expires-at", "", "Optional expiry in RFC3339 format")
 	parent.AddCommand(create, &cobra.Command{Use: "list", Short: "List account keys, scopes and IDs", Args: cobra.NoArgs, RunE: listAccountKeys},
-		&cobra.Command{Use: "revoke <id>", Short: "Revoke one account key by ID", Args: cobra.ExactArgs(1), RunE: revokeAccountKey})
+		&cobra.Command{Use: "revoke <id>", Short: "Revoke one account key by ID", Args: exactArgs(1), RunE: revokeAccountKey})
 	return parent
 }
 
@@ -45,6 +47,10 @@ func createAccountKey(cmd *cobra.Command, args []string) error {
 		}
 		body["expires_at"] = expiry.UTC()
 	}
+	secretOnly, _ := cmd.Flags().GetBool("secret-only")
+	if !secretOnly && !term.IsTerminal(int(os.Stdout.Fd())) {
+		return fmt.Errorf("creating a key requires a terminal on stdout or --secret-only for a script")
+	}
 	if !all {
 		refs, err := apiClient.AccountKeyRefs(addresses)
 		if err != nil {
@@ -62,6 +68,18 @@ func createAccountKey(cmd *cobra.Command, args []string) error {
 	}
 	if json.Unmarshal(raw, &receipt) != nil || receipt.Key.ID == "" || receipt.Secret == "" {
 		return fmt.Errorf("missing key receipt, check stompy account-key list before creating another key")
+	}
+	if secretOnly {
+		value := receipt.Secret
+		if !isTableOutput() {
+			// A quoted JSON string is also a YAML scalar. Never emit the key metadata here.
+			encoded, _ := json.Marshal(value)
+			value = string(encoded)
+		}
+		if _, err := fmt.Fprintln(os.Stdout, value); err != nil {
+			return fmt.Errorf("key created but output failed. Check stompy account-key list before retrying")
+		}
+		return nil
 	}
 	fmt.Fprintln(os.Stderr, "Store the secret now. It is shown only once.")
 	if !printWire(raw) {
