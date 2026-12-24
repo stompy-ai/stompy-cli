@@ -70,10 +70,29 @@ func ticketAddress(arg string) (string, string, error) {
 	return project, ref, nil
 }
 
-// Like context recall, a link supplies its own project, including the owner.
-// Conflicting explicit addresses are refused before any read or mutation.
+// Only the dashboard home parameter identifies a project. Keep unrelated
+// query values and fragments out of the API path and its request logs.
+func ticketLookupURL(arg string) string {
+	u, _ := url.Parse(strings.TrimSpace(arg)) // already validated by ticketAddress
+	home := u.Query().Get("home")
+	u.RawQuery, u.Fragment, u.ForceQuery = "", "", false
+	if strings.HasPrefix(u.Path, "/dashboard/") && home != "" {
+		u.RawQuery = url.Values{"home": {home}}.Encode()
+	}
+	return u.String()
+}
+
+// Keep the owner's scope when -p supplies only a name. The server verifies
+// every different spelling against this route before we use a numeric ID.
 func ticketProject(args ...string) (string, error) {
-	var address string
+	var project string
+	if rootCmd.PersistentFlags().Changed("project") {
+		p, err := getProject()
+		if err != nil {
+			return "", err
+		}
+		project = strings.TrimPrefix(p, "@")
+	}
 	for _, arg := range args {
 		scope, _, err := ticketAddress(arg)
 		if err != nil {
@@ -82,24 +101,23 @@ func ticketProject(args ...string) (string, error) {
 		if scope == "" {
 			continue
 		}
-		if address != "" && scope != address {
-			return "", fmt.Errorf("ticket links name different projects %q and %q", address, scope)
+		if project == "" {
+			project = scope
+			continue
 		}
-		address = scope
+		owner, name, qualified := strings.Cut(scope, "/")
+		if !qualified {
+			continue
+		}
+		flagOwner, flagName, hasOwner := strings.Cut(project, "/")
+		if !hasOwner {
+			project = owner + "/" + project
+		} else if !strings.EqualFold(owner, flagOwner) && !strings.EqualFold(name, flagName) {
+			return "", fmt.Errorf("ticket URL names %q but the selected project is %q", scope, project)
+		}
 	}
-	if address == "" {
+	if project == "" {
 		return getProject()
 	}
-	if rootCmd.PersistentFlags().Changed("project") {
-		p, err := getProject()
-		if err != nil {
-			return "", err
-		}
-		flag := strings.TrimPrefix(p, "@")
-		_, name, _ := strings.Cut(address, "/")
-		if flag != address && flag != name {
-			return "", fmt.Errorf("ticket URL names %q but --project names %q", address, p)
-		}
-	}
-	return address, nil
+	return project, nil
 }
