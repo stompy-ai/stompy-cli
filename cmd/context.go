@@ -86,6 +86,10 @@ var contextUnlockCmd = &cobra.Command{
 			return err
 		}
 
+		if noArchive && resp.Archived {
+			return fmt.Errorf("warning: the server archived this context despite --no-archive. A copy was kept")
+		}
+
 		if !isTableOutput() {
 			f := getFormatter()
 			fmt.Print(f.FormatRaw(resp))

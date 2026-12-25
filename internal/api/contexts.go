@@ -137,7 +137,7 @@ func (c *Client) UnlockContext(project, topic string, version string, force, noA
 		params.Set("force", "true")
 	}
 	if noArchive {
-		params.Set("no_archive", "true")
+		params.Set("archive", "false")
 	}
 
 	var resp ContextDeleteResponse
