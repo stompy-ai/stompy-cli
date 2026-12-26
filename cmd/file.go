@@ -42,6 +42,8 @@ var fileUploadCmd = &cobra.Command{
 		// STOMPY-3125: the ID/Title of a duplicate are the EXISTING file's; say so.
 		if resp.IsDuplicate {
 			fields = append(fields, output.KeyValue{Key: "Duplicate", Value: resp.Message})
+		} else if resp.Message != "" && resp.Message != "File uploaded successfully" {
+			fields = append(fields, output.KeyValue{Key: "Message", Value: resp.Message})
 		}
 		if resp.ReplacedFileID != nil {
 			fields = append(fields, output.KeyValue{Key: "Replaced", Value: fmt.Sprintf("file %d", *resp.ReplacedFileID)})

@@ -1,6 +1,7 @@
 package api
 
 import (
+	"bytes"
 	"fmt"
 	"unicode/utf8"
 )
@@ -34,6 +35,13 @@ func stripControls(b []byte) []byte {
 			run := j - i
 			if run%2 == 1 {
 				if n, v := controlEscape(b[j:]); n > 0 {
+					// Preserve JSON CRLF just like raw CRLF. A literal backslash
+					// before n cannot satisfy this check.
+					if v == '\r' && escapedLF(b[j+n:]) {
+						out = append(out, b[i:j+n]...)
+						i = j + n
+						continue
+					}
 					out = append(out, b[i:j-1]...) // the escaped backslashes before it
 					out = append(out, fmt.Sprintf(`\\x%02x`, v)...)
 					i = j + n
@@ -114,4 +122,8 @@ func hexVal(c byte) int {
 		return int(c-'A') + 10
 	}
 	return -1
+}
+
+func escapedLF(b []byte) bool {
+	return bytes.HasPrefix(b, []byte(`\n`)) || bytes.HasPrefix(b, []byte(`\u000a`)) || bytes.HasPrefix(b, []byte(`\u000A`))
 }
