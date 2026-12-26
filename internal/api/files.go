@@ -27,6 +27,7 @@ type FileResponse struct {
 	MimeType         string    `json:"mime_type,omitempty"`
 	S3URL            string    `json:"s3_url,omitempty"`
 	SizeBytes        int       `json:"size_bytes"`
+	ProgressDetail   string    `json:"progress_detail,omitempty"`
 	ProcessingStatus string    `json:"processing_status,omitempty"`
 	UploadedAt       time.Time `json:"uploaded_at,omitempty"`
 	AIDescription    *string   `json:"ai_description,omitempty"`
