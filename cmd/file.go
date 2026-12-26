@@ -89,6 +89,11 @@ var fileListCmd = &cobra.Command{
 		}
 
 		fmt.Print(f.FormatTable(headers, rows))
+		for _, file := range resp.Documents {
+			if file.ProgressDetail != "" {
+				fmt.Printf("File %d: %s\n", file.ID, file.ProgressDetail)
+			}
+		}
 		if isTableOutput() {
 			fmt.Printf("\nTotal: %d files\n", resp.Total)
 		}
@@ -128,6 +133,9 @@ var fileGetCmd = &cobra.Command{
 			{Key: "Size", Value: formatBytes(resp.SizeBytes)},
 			{Key: "Status", Value: resp.ProcessingStatus},
 			{Key: "Uploaded", Value: resp.UploadedAt.Local().Format("2006-01-02 15:04:05")},
+		}
+		if resp.ProgressDetail != "" {
+			fields = append(fields, output.KeyValue{Key: "Progress detail", Value: resp.ProgressDetail})
 		}
 		if resp.AIDescription != nil && *resp.AIDescription != "" {
 			fields = append(fields, output.KeyValue{Key: "AI Description", Value: *resp.AIDescription})
