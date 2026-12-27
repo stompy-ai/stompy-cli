@@ -67,8 +67,20 @@ type ArchivedContext struct {
 	Undo              string `json:"undo,omitempty"`
 }
 
+// FullScan describes the project-wide scan separately from stored rows.
+type FullScan struct {
+	Status       string `json:"status"`
+	QueuedAt     string `json:"queued_at"`
+	FinishedAt   string `json:"finished_at"`
+	NotesChecked *int   `json:"notes_checked"`
+	NotesTotal   *int   `json:"notes_total"`
+	Reason       string `json:"reason"`
+	NotesScanned *int   `json:"notes_scanned"`
+}
+
 // ConflictListResponse wraps a list of conflicts.
 type ConflictListResponse struct {
+	Scan *FullScan `json:"scan"`
 	wireResponse
 	Conflicts     []ConflictResponse `json:"conflicts"`
 	Total         int                `json:"total"`

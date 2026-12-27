@@ -35,6 +35,33 @@ func validateConflictStatus(status string) error {
 	)
 }
 
+func showScan(scan *api.FullScan) {
+	if scan == nil || scan.Status == "unsupported" {
+		return
+	}
+	if scan.Status == "not_requested" {
+		fmt.Println("No full scan on record.")
+		return
+	}
+	line := "Full scan " + scan.Status
+	if scan.FinishedAt != "" {
+		line += " at " + scan.FinishedAt
+	} else if scan.Status == "queued" && scan.QueuedAt != "" {
+		line += " at " + scan.QueuedAt
+	} else if scan.QueuedAt != "" {
+		line += " (queued " + scan.QueuedAt + ")"
+	}
+	if scan.NotesChecked != nil && scan.NotesTotal != nil {
+		line += fmt.Sprintf(" — %d of %d notes checked", *scan.NotesChecked, *scan.NotesTotal)
+	} else if scan.NotesScanned != nil {
+		line += fmt.Sprintf(" — %d notes scanned", *scan.NotesScanned)
+	}
+	if scan.Reason != "" {
+		line += " (" + strings.ReplaceAll(scan.Reason, "_", " ") + ")"
+	}
+	fmt.Println(line)
+}
+
 var conflictListCmd = &cobra.Command{
 	Use:   "list",
 	Short: "List detected conflicts",
@@ -60,6 +87,10 @@ var conflictListCmd = &cobra.Command{
 			return nil
 		}
 
+		showScan(resp.Scan)
+		if resp.Total == 0 && resp.Scan != nil && resp.Scan.Status != "completed" && resp.Scan.Status != "unsupported" {
+			return nil
+		}
 		f := getFormatter()
 		for _, c := range resp.Conflicts {
 			fmt.Print(f.FormatSingle(reviewFields(c)))
