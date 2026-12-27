@@ -29,8 +29,9 @@ type ConflictItem struct {
 // previous flat ContextATopic/ContextBTopic shape never matched what the
 // server returns (STOMPY-1462).
 type ConflictResponse struct {
-	Prompt  string `json:"prompt,omitempty"`
-	Choices []struct {
+	Prompt   string `json:"prompt,omitempty"`
+	Question string `json:"question,omitempty"`
+	Choices  []struct {
 		Label      string `json:"label"`
 		Resolution string `json:"resolution"`
 		Archives   string `json:"archives"`

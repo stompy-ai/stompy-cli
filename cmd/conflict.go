@@ -240,6 +240,9 @@ func init() {
 func reviewFields(c api.ConflictResponse) []output.KeyValue {
 	prompt := c.Prompt
 	if prompt == "" {
+		prompt = c.Question
+	}
+	if prompt == "" {
 		prompt = "Possible contradiction. Do these notes agree?"
 	}
 	fields := []output.KeyValue{{Key: "Review", Value: prompt}}

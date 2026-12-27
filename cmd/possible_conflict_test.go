@@ -31,3 +31,11 @@ func TestPossibleQuestion4439(t *testing.T) {
 		})
 	}
 }
+
+func TestListQuestionAndBothAnswers4439(t *testing.T) {
+	body := `{"conflicts":[{"id":"abc","status":"pending","question":"Which gate?","item_a":{"topic":"garden","answer":"East"},"item_b":{"topic":"trip","answer":"West"}}],"total":1}`
+	out, stderr, err := invoke2010(t, replyJSON(200, body), "-o", "table", "conflict", "list")
+	if err != nil || !strings.Contains(out, "Which gate?") || !strings.Contains(out, "East") || !strings.Contains(out, "West") {
+		t.Fatalf("%v %s %s", err, stderr, out)
+	}
+}
