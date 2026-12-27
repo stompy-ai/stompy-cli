@@ -11,6 +11,11 @@ import (
 // ConflictItem is one side of a conflict (STOMPY-1462: matches the backend's
 // nested item_a/item_b shape, not a flat "topic" pair).
 type ConflictItem struct {
+	Topic       string   `json:"topic,omitempty"`
+	Answer      string   `json:"answer,omitempty"`
+	SavedAt     *float64 `json:"saved_at,omitempty"`
+	Newer       bool     `json:"newer,omitempty"`
+	Stale       bool     `json:"stale,omitempty"`
 	ItemType    string   `json:"item_type"`
 	ItemID      int      `json:"item_id"`
 	Excerpt     string   `json:"excerpt,omitempty"`
@@ -24,6 +29,12 @@ type ConflictItem struct {
 // previous flat ContextATopic/ContextBTopic shape never matched what the
 // server returns (STOMPY-1462).
 type ConflictResponse struct {
+	Prompt  string `json:"prompt,omitempty"`
+	Choices []struct {
+		Label      string `json:"label"`
+		Resolution string `json:"resolution"`
+		Archives   string `json:"archives"`
+	} `json:"choices,omitempty"`
 	wireResponse
 	ID                string       `json:"id"`
 	ProjectID         string       `json:"project_id"`

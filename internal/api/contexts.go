@@ -40,6 +40,7 @@ type ContextResponse struct {
 }
 
 type ContextDetailResponse struct {
+	Contradiction string `json:"contradiction,omitempty"`
 	ContextResponse
 	Content  string           `json:"content"`
 	Versions []VersionSummary `json:"versions,omitempty"`
