@@ -92,6 +92,7 @@ var arguments2010 = map[string]string{
 	"dream disposition":    "--proposal-id af394281-412b-4574-b4b2-b6d6893752cf --revision 7 --material-hash aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa --corpus-generation 37947082-c914-4efd-a3cb-ed06ea155212 --topic-generation 9 --choice keep --operation-key review7",
 	"file delete":          "1 --confirm",
 	"file get":             "1",
+	"file retry":           "1",
 	"file list":            "",
 	"file upload":          "note.txt",
 	"init":                 "-p @alice/proj --force",

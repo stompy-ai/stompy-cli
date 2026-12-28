@@ -159,6 +159,7 @@
   "POST /projects/{name}/contexts/{topic}/move": {"query": ["archive"], "body": ["target_project"]},
   "POST /projects/{name}/dream/dispositions": {"query": ["owner"], "body": ["apply_lifecycle", "choice", "corpus_generation", "defer_days", "material_hash", "operation_key", "proposal_id", "reason", "review_after_days", "revision", "topic_generation"]},
   "POST /projects/{name}/files": {"query": ["file_content_base64", "file_path", "label", "priority", "store_original", "tags"], "body": ["file"]},
+  "POST /projects/{name}/files/{file_id}/retry": {"query": [], "body": []},
   "POST /projects/{name}/tickets": {"query": ["dedupe_open_title"], "body": ["assignee", "description", "metadata", "priority", "session_id", "tags", "title", "type"]},
   "POST /projects/{name}/tickets/archive": {"query": [], "body": []},
   "POST /projects/{name}/tickets/batch/archive": {"query": ["owner"], "body": ["confirm", "ticket_ids"]},
