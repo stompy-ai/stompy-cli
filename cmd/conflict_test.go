@@ -133,3 +133,12 @@ func TestReviewChangedAndUnavailable(t *testing.T) {
 		t.Fatalf("unexpected evidence labels: %v", got)
 	}
 }
+
+func TestSettledLegacyReviewDoesNotInventQuestion(t *testing.T) {
+	for _, status := range []string{"user_resolved", "auto_resolved", "dismissed"} {
+		c := api.ConflictResponse{Status: status, ItemA: api.ConflictItem{Topic: "readable"}}
+		if got := reviewFields(c); got[0].Key != "A" || got[0].Value != "readable" {
+			t.Errorf("%s: unexpected review fields %v", status, got)
+		}
+	}
+}

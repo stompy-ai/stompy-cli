@@ -242,10 +242,13 @@ func reviewFields(c api.ConflictResponse) []output.KeyValue {
 	if prompt == "" {
 		prompt = c.Question
 	}
-	if prompt == "" {
+	if prompt == "" && (c.Status == "pending" || c.Status == "") {
 		prompt = "Possible contradiction. Do these notes agree?"
 	}
-	fields := []output.KeyValue{{Key: "Review", Value: prompt}}
+	var fields []output.KeyValue
+	if prompt != "" {
+		fields = append(fields, output.KeyValue{Key: "Review", Value: prompt})
+	}
 	for i, side := range []api.ConflictItem{c.ItemA, c.ItemB} {
 		topic := side.Topic
 		if topic == "" {
