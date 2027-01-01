@@ -122,3 +122,23 @@ func TestReviewArchivedSide(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+func TestReviewChangedAndUnavailable(t *testing.T) {
+	var c api.ConflictResponse
+	if err := json.Unmarshal([]byte(`{"item_a":{"topic":"readable","changed":true},"item_b":{"topic":"gone","stale":true}}`), &c); err != nil {
+		t.Fatal(err)
+	}
+	got := reviewFields(c)
+	if got[1].Value != "readable (changed since)" || got[2].Value != "gone (no longer available)" {
+		t.Fatalf("unexpected evidence labels: %v", got)
+	}
+}
+
+func TestSettledLegacyReviewDoesNotInventQuestion(t *testing.T) {
+	for _, status := range []string{"user_resolved", "auto_resolved", "dismissed"} {
+		c := api.ConflictResponse{Status: status, ItemA: api.ConflictItem{Topic: "readable"}}
+		if got := reviewFields(c); got[0].Key != "A" || got[0].Value != "readable" {
+			t.Errorf("%s: unexpected review fields %v", status, got)
+		}
+	}
+}
