@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 
@@ -108,5 +109,16 @@ func TestResolveHelpStatesTheArchiveSemantics(t *testing.T) {
 		if !strings.Contains(strings.ToLower(usage), want) {
 			t.Errorf("--resolution help %q does not mention %q", usage, want)
 		}
+	}
+}
+
+func TestReviewArchivedSide(t *testing.T) {
+	var c api.ConflictResponse
+	if err := json.Unmarshal([]byte(`{"item_a":{"topic":"kept"},"item_b":{"topic":"other","archived":true}}`), &c); err != nil {
+		t.Fatal(err)
+	}
+	got := reviewFields(c)
+	if got[1].Value != "kept" || got[2].Value != "other (archived)" {
+		t.Fatal(got)
 	}
 }

@@ -14,6 +14,7 @@ import (
 var projectCmd = &cobra.Command{
 	Use:   "project",
 	Short: "Manage projects",
+	Long:  "Manage projects.\n\nTo share a personal project, open it on the website and choose Share, or use REST.",
 }
 
 var projectCreateCmd = &cobra.Command{
