@@ -17,6 +17,7 @@ type ConflictItem struct {
 	Newer       bool     `json:"newer,omitempty"`
 	Archived    bool     `json:"archived,omitempty"`
 	Stale       bool     `json:"stale,omitempty"`
+	Changed     bool     `json:"changed,omitempty"`
 	ItemType    string   `json:"item_type"`
 	ItemID      int      `json:"item_id"`
 	Excerpt     string   `json:"excerpt,omitempty"`

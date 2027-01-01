@@ -259,6 +259,8 @@ func reviewFields(c api.ConflictResponse) []output.KeyValue {
 		}
 		if side.Stale {
 			topic += " (no longer available)"
+		} else if side.Changed {
+			topic += " (changed since)"
 		}
 		if side.SavedAt != nil {
 			topic += " · saved " + formatTimestamp(*side.SavedAt)

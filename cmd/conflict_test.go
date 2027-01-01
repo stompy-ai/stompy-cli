@@ -122,3 +122,14 @@ func TestReviewArchivedSide(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+func TestReviewChangedAndUnavailable(t *testing.T) {
+	var c api.ConflictResponse
+	if err := json.Unmarshal([]byte(`{"item_a":{"topic":"readable","changed":true},"item_b":{"topic":"gone","stale":true}}`), &c); err != nil {
+		t.Fatal(err)
+	}
+	got := reviewFields(c)
+	if got[1].Value != "readable (changed since)" || got[2].Value != "gone (no longer available)" {
+		t.Fatalf("unexpected evidence labels: %v", got)
+	}
+}
