@@ -35,6 +35,33 @@ func validateConflictStatus(status string) error {
 	)
 }
 
+func showScan(scan *api.FullScan) {
+	if scan == nil || scan.Status == "unsupported" {
+		return
+	}
+	if scan.Status == "not_requested" {
+		fmt.Println("No full scan on record.")
+		return
+	}
+	line := "Full scan " + scan.Status
+	if scan.FinishedAt != "" {
+		line += " at " + scan.FinishedAt
+	} else if scan.Status == "queued" && scan.QueuedAt != "" {
+		line += " at " + scan.QueuedAt
+	} else if scan.QueuedAt != "" {
+		line += " (queued " + scan.QueuedAt + ")"
+	}
+	if scan.NotesChecked != nil && scan.NotesTotal != nil {
+		line += fmt.Sprintf(" — %d of %d notes checked", *scan.NotesChecked, *scan.NotesTotal)
+	} else if scan.NotesScanned != nil {
+		line += fmt.Sprintf(" — %d notes scanned", *scan.NotesScanned)
+	}
+	if scan.Reason != "" {
+		line += " (" + strings.ReplaceAll(scan.Reason, "_", " ") + ")"
+	}
+	fmt.Println(line)
+}
+
 var conflictListCmd = &cobra.Command{
 	Use:   "list",
 	Short: "List detected conflicts",
@@ -60,28 +87,16 @@ var conflictListCmd = &cobra.Command{
 			return nil
 		}
 
-		f := getFormatter()
-		headers := []string{"ID", "ITEM A", "ITEM B", "TYPE", "CONFIDENCE", "STATUS"}
-		var rows [][]string
-		for _, c := range resp.Conflicts {
-			row := []string{
-				c.ID,
-				fmt.Sprintf("%s #%d", c.ItemA.ItemType, c.ItemA.ItemID),
-				fmt.Sprintf("%s #%d", c.ItemB.ItemType, c.ItemB.ItemID),
-				c.ContradictionType,
-				fmt.Sprintf("%.2f", c.Confidence),
-			}
-			if isTableOutput() {
-				row = append(row, output.ColorStatus(c.Status))
-			} else {
-				row = append(row, c.Status)
-			}
-			rows = append(rows, row)
+		showScan(resp.Scan)
+		if resp.Total == 0 && resp.Scan != nil && resp.Scan.Status != "completed" && resp.Scan.Status != "unsupported" {
+			return nil
 		}
-
-		fmt.Print(f.FormatTable(headers, rows))
+		f := getFormatter()
+		for _, c := range resp.Conflicts {
+			fmt.Print(f.FormatSingle(reviewFields(c)))
+		}
 		if isTableOutput() {
-			fmt.Printf("\nTotal: %d conflicts (%d pending, %d resolved)\n", resp.Total, resp.PendingCount, resp.ResolvedCount)
+			fmt.Printf("\nTotal: %d possible contradictions (%d pending, %d resolved)\n", resp.Total, resp.PendingCount, resp.ResolvedCount)
 		}
 		return nil
 	},
@@ -106,14 +121,7 @@ var conflictGetCmd = &cobra.Command{
 		}
 
 		f := getFormatter()
-		fields := []output.KeyValue{
-			{Key: "ID", Value: resp.ID},
-			{Key: "Item A", Value: fmt.Sprintf("%s #%d: %s", resp.ItemA.ItemType, resp.ItemA.ItemID, resp.ItemA.Excerpt)},
-			{Key: "Item B", Value: fmt.Sprintf("%s #%d: %s", resp.ItemB.ItemType, resp.ItemB.ItemID, resp.ItemB.Excerpt)},
-			{Key: "Type", Value: resp.ContradictionType},
-			{Key: "Confidence", Value: fmt.Sprintf("%.2f", resp.Confidence)},
-			{Key: "Status", Value: resp.Status},
-		}
+		fields := reviewFields(*resp)
 		if resp.CreatedAt != nil {
 			fields = append(fields, output.KeyValue{Key: "Created", Value: formatTimestamp(*resp.CreatedAt)})
 		}
@@ -225,4 +233,51 @@ func init() {
 	conflictCmd.AddCommand(conflictDetectCmd)
 	conflictCmd.AddCommand(conflictResolveCmd)
 	rootCmd.AddCommand(conflictCmd)
+}
+
+// Keep the two answers next to their sources. The numeric field is model
+// agreement, so displaying it as certainty would be misleading.
+func reviewFields(c api.ConflictResponse) []output.KeyValue {
+	prompt := c.Prompt
+	if prompt == "" {
+		prompt = c.Question
+	}
+	if prompt == "" {
+		prompt = "Possible contradiction. Do these notes agree?"
+	}
+	fields := []output.KeyValue{{Key: "Review", Value: prompt}}
+	for i, side := range []api.ConflictItem{c.ItemA, c.ItemB} {
+		topic := side.Topic
+		if topic == "" {
+			topic = fmt.Sprintf("%s #%d", side.ItemType, side.ItemID)
+		}
+		if side.Newer {
+			topic += " (newer)"
+		}
+		if side.Stale {
+			topic += " (no longer available)"
+		}
+		if side.SavedAt != nil {
+			topic += " · saved " + formatTimestamp(*side.SavedAt)
+		}
+		fields = append(fields, output.KeyValue{Key: []string{"A", "B"}[i], Value: topic})
+		if side.Answer != "" {
+			fields = append(fields, output.KeyValue{Key: "Answer", Value: side.Answer})
+		}
+		if side.Excerpt != "" {
+			fields = append(fields, output.KeyValue{Key: "Source", Value: side.Excerpt})
+		}
+	}
+	fields = append(fields, output.KeyValue{Key: "ID", Value: c.ID}, output.KeyValue{Key: "Status", Value: c.Status})
+	for _, choice := range c.Choices {
+		action := "leave pending"
+		if choice.Resolution != "" {
+			action = "--resolution " + choice.Resolution
+			if choice.Archives != "" {
+				action += " (archives " + strings.ToUpper(choice.Archives) + ")"
+			}
+		}
+		fields = append(fields, output.KeyValue{Key: choice.Label, Value: action})
+	}
+	return fields
 }

@@ -246,10 +246,11 @@ var projectUseCmd = &cobra.Command{
 
 // ProjectBriefResponse is the MCP project_brief tool response.
 type ProjectBriefResponse struct {
-	Project      string `json:"project"`
-	Summary      string `json:"summary"`
-	ContextCount int    `json:"context_count"`
-	TopTopics    []struct {
+	Contradictions string `json:"contradictions,omitempty"`
+	Project        string `json:"project"`
+	Summary        string `json:"summary"`
+	ContextCount   int    `json:"context_count"`
+	TopTopics      []struct {
 		Topic    string `json:"topic"`
 		Priority string `json:"priority"`
 	} `json:"top_topics,omitempty"`
@@ -301,6 +302,9 @@ var projectBriefCmd = &cobra.Command{
 		}
 		if resp.Cached {
 			fields = append(fields, output.KeyValue{Key: "Source", Value: "cached"})
+		}
+		if resp.Contradictions != "" {
+			fields = append(fields, output.KeyValue{Key: "Review", Value: resp.Contradictions})
 		}
 		fields = append(fields, output.KeyValue{Key: "Summary", Value: resp.Summary})
 

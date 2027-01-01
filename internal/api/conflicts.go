@@ -11,6 +11,11 @@ import (
 // ConflictItem is one side of a conflict (STOMPY-1462: matches the backend's
 // nested item_a/item_b shape, not a flat "topic" pair).
 type ConflictItem struct {
+	Topic       string   `json:"topic,omitempty"`
+	Answer      string   `json:"answer,omitempty"`
+	SavedAt     *float64 `json:"saved_at,omitempty"`
+	Newer       bool     `json:"newer,omitempty"`
+	Stale       bool     `json:"stale,omitempty"`
 	ItemType    string   `json:"item_type"`
 	ItemID      int      `json:"item_id"`
 	Excerpt     string   `json:"excerpt,omitempty"`
@@ -24,6 +29,13 @@ type ConflictItem struct {
 // previous flat ContextATopic/ContextBTopic shape never matched what the
 // server returns (STOMPY-1462).
 type ConflictResponse struct {
+	Prompt   string `json:"prompt,omitempty"`
+	Question string `json:"question,omitempty"`
+	Choices  []struct {
+		Label      string `json:"label"`
+		Resolution string `json:"resolution"`
+		Archives   string `json:"archives"`
+	} `json:"choices,omitempty"`
 	wireResponse
 	ID                string       `json:"id"`
 	ProjectID         string       `json:"project_id"`
@@ -56,8 +68,20 @@ type ArchivedContext struct {
 	Undo              string `json:"undo,omitempty"`
 }
 
+// FullScan describes the project-wide scan separately from stored rows.
+type FullScan struct {
+	Status       string `json:"status"`
+	QueuedAt     string `json:"queued_at"`
+	FinishedAt   string `json:"finished_at"`
+	NotesChecked *int   `json:"notes_checked"`
+	NotesTotal   *int   `json:"notes_total"`
+	Reason       string `json:"reason"`
+	NotesScanned *int   `json:"notes_scanned"`
+}
+
 // ConflictListResponse wraps a list of conflicts.
 type ConflictListResponse struct {
+	Scan *FullScan `json:"scan"`
 	wireResponse
 	Conflicts     []ConflictResponse `json:"conflicts"`
 	Total         int                `json:"total"`
