@@ -254,6 +254,9 @@ func reviewFields(c api.ConflictResponse) []output.KeyValue {
 		if side.Newer {
 			topic += " (newer)"
 		}
+		if side.Archived {
+			topic += " (archived)"
+		}
 		if side.Stale {
 			topic += " (no longer available)"
 		}
