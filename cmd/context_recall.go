@@ -99,6 +99,9 @@ var contextRecallCmd = &cobra.Command{
 		if len(resp.Tags) > 0 {
 			fields = append(fields, output.KeyValue{Key: "Tags", Value: strings.Join(resp.Tags, ", ")})
 		}
+		if resp.Contradiction != "" {
+			fields = append(fields, output.KeyValue{Key: "Review", Value: resp.Contradiction})
+		}
 		fields = append(fields, output.KeyValue{Key: "Content", Value: resp.Content})
 
 		fmt.Print(f.FormatSingle(fields))
