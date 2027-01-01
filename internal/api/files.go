@@ -28,6 +28,10 @@ type FileResponse struct {
 	S3URL            string    `json:"s3_url,omitempty"`
 	SizeBytes        int       `json:"size_bytes"`
 	ProgressDetail   string    `json:"progress_detail,omitempty"`
+	DisplayStatus    string    `json:"display_status,omitempty"`
+	Notice           string    `json:"notice,omitempty"`
+	Reason           string    `json:"reason,omitempty"`
+	CanRetry         bool      `json:"can_retry,omitempty"`
 	ProcessingStatus string    `json:"processing_status,omitempty"`
 	UploadedAt       time.Time `json:"uploaded_at,omitempty"`
 	AIDescription    *string   `json:"ai_description,omitempty"`
@@ -60,6 +64,10 @@ type FileUploadResponse struct {
 	CreatedAt        time.Time    `json:"created_at"`
 	Metadata         FileMetadata `json:"metadata"`
 	S3URL            string       `json:"s3_url,omitempty"`
+	DisplayStatus    string       `json:"display_status,omitempty"`
+	Notice           string       `json:"notice,omitempty"`
+	Reason           string       `json:"reason,omitempty"`
+	CanRetry         bool         `json:"can_retry,omitempty"`
 	ProcessingStatus string       `json:"processing_status,omitempty"`
 	ContextID        *int         `json:"context_id,omitempty"`
 	AIDescription    *string      `json:"ai_description,omitempty"`
@@ -193,4 +201,12 @@ func fileError(err error) error {
 		}
 	}
 	return apiErr
+}
+
+func (c *Client) RetryFile(project string, id int) (*FileUploadResponse, error) {
+	var receipt FileUploadResponse
+	if err := c.Post(projectPath(project, fmt.Sprintf("/files/%d/retry", id)), nil, &receipt); err != nil {
+		return nil, fileError(err)
+	}
+	return &receipt, nil
 }

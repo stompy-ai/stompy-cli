@@ -134,3 +134,18 @@ func TestUploadFile(t *testing.T) {
 		t.Error("label was also sent as a multipart form field; the route only reads it from the query string")
 	}
 }
+
+func TestRetryFileReusesOriginal(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != "POST" || r.URL.Path != "/projects/proj/files/17/retry" || r.ContentLength > 0 {
+			t.Errorf("unexpected retry %v", r)
+		}
+		w.WriteHeader(202)
+		w.Write([]byte(`{"file_id":17,"display_status":"kept","message":"Reading queued."}`))
+	}))
+	defer srv.Close()
+	got, err := NewClient(srv.URL, "tok", "dev", false).RetryFile("proj", 17)
+	if err != nil || got.DisplayStatus != "kept" {
+		t.Fatalf("receipt %+v err %v", got, err)
+	}
+}
